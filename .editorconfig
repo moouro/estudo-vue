@@ -1,0 +1,27 @@
+# EditorConfig - Configuração do Editor
+#
+# Este arquivo garante consistência de formatação entre editores.
+# O VS Code lê automaticamente se você tiver a extensão EditorConfig.
+#
+# CONCEITOS:
+# - indent_style: Tabs ou espaços
+# - indent_size: Quantos espaços por indentação
+# - end_of_line: Tipo de quebra de linha (LF para Linux/Mac, CRLF para Windows)
+#
+# @see https://editorconfig.org
+
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{yml,yaml}]
+indent_size = 2
