@@ -21,3 +21,11 @@ export { useTheme } from './useTheme'
 export { useCodeExecution } from './useCodeExecution'
 export { useNavigation } from './useNavigation'
 export { useToast, TOAST_ICONS, type Toast, type ToastType } from './useToast'
+export { useConfetti } from './useConfetti'
+export {
+  useKeyboardShortcuts,
+  useSectionNavigation,
+  useModalShortcuts,
+  useCodeEditorShortcuts,
+} from './useKeyboardShortcuts'
+export { useFocusTrap } from './useFocusTrap'

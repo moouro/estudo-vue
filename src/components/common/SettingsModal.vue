@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useProgressStore } from '../../stores/progressStore'
+import { useModalShortcuts, useFocusTrap } from '../../composables'
 
 // Props são usadas diretamente no template (isOpen)
-defineProps<{
+const props = defineProps<{
   isOpen: boolean
 }>()
 
@@ -16,6 +17,19 @@ const showConfirmReset = ref(false)
 const showImportConfirm = ref(false)
 const importData = ref('')
 const importError = ref('')
+const modalRef = ref<HTMLElement | null>(null)
+
+// Keyboard shortcut para Esc
+useModalShortcuts(
+  () => props.isOpen,
+  () => emit('close')
+)
+
+// Focus trap
+useFocusTrap(
+  modalRef,
+  () => props.isOpen
+)
 
 const resetProgress = () => {
   progressStore.resetProgress()
@@ -76,11 +90,11 @@ const closeModal = () => {
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
+    <div v-if="isOpen" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" @click.self="closeModal">
+      <div ref="modalRef" class="modal-content">
         <div class="modal-header">
-          <h2>⚙️ Configurações</h2>
-          <button class="close-btn" aria-label="Fechar" @click="closeModal">
+          <h2 id="modal-title">⚙️ Configurações</h2>
+          <button class="close-btn" aria-label="Fechar configurações" @click="closeModal">
             ✕
           </button>
         </div>

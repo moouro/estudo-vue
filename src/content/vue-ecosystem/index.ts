@@ -151,6 +151,76 @@ const routes = [
   </div>
 </template>`,
         },
+        {
+          id: '2-lazy',
+          type: 'text',
+          content: `<h2>Lazy Loading</h2><p>Carregue componentes de rotas apenas quando necessário, reduzindo o bundle inicial:</p>`,
+        },
+        {
+          id: '2-lazy-example',
+          type: 'code',
+          content: `// Lazy loading com import dinâmico
+const routes = [
+  {
+    path: '/',
+    // Carrega imediatamente
+    component: Home
+  },
+  {
+    path: '/dashboard',
+    // Carrega só quando acessar a rota
+    component: () => import('./views/Dashboard.vue')
+  },
+  {
+    path: '/admin',
+    // Nome do chunk para debug
+    component: () => import(
+      /* webpackChunkName: "admin" */
+      './views/Admin.vue'
+    )
+  }
+]
+
+// Com Vite o chunk name é automático
+// Build gera: Dashboard.hash.js só quando necessário`,
+        },
+        {
+          id: '2-meta',
+          type: 'text',
+          content: `<h2>Route Meta</h2><p>Adicione metadados customizados às rotas:</p>`,
+        },
+        {
+          id: '2-meta-example',
+          type: 'code',
+          content: `// Meta fields para controle de acesso e UI
+const routes = [
+  {
+    path: '/dashboard',
+    component: Dashboard,
+    meta: {
+      requiresAuth: true,
+      title: 'Dashboard',
+      icon: '📊'
+    }
+  },
+  {
+    path: '/admin',
+    component: Admin,
+    meta: {
+      requiresAuth: true,
+      role: 'admin',
+      layout: 'admin'
+    }
+  }
+]
+
+// Acessar meta
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+console.log(route.meta.title) // 'Dashboard'
+console.log(route.meta.requiresAuth) // true`,
+        },
       ],
       exercises: [
         {
@@ -179,6 +249,24 @@ const routes = [
           solution: `{ path: '/user/:id', component: User, props: true }`,
           hints: ['props: true passa params como props'],
           validation: { type: 'output', expected: 'props' },
+        },
+        {
+          id: 'ex-router-4',
+          title: 'Lazy Loading',
+          description: 'Converta importação para lazy loading',
+          initialCode: `// import Home from './Home.vue'\nconst routes = [{ path: '/', component: Home }]`,
+          solution: `const routes = [{ path: '/', component: () => import('./Home.vue') }]`,
+          hints: ['Use arrow function com import()'],
+          validation: { type: 'output', expected: 'import' },
+        },
+        {
+          id: 'ex-router-5',
+          title: 'Route Meta',
+          description: 'Adicione meta.requiresAuth: true',
+          initialCode: `const route = { path: '/dashboard', component: Dashboard }`,
+          solution: `const route = { path: '/dashboard', component: Dashboard, meta: { requiresAuth: true } }`,
+          hints: ['Propriedade meta é um objeto'],
+          validation: { type: 'output', expected: 'meta' },
         },
       ],
       project: {

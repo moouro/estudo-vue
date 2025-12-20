@@ -93,7 +93,7 @@ const navigateToModule = (moduleId: string) => {
           <div class="module-progress">
             <div class="progress-bar">
               <div
-                class="progress-bar-fill"
+                class="progress-bar-fill progress-bar-animated"
                 :style="{ width: `${getModuleProgress(module.id)}%` }"
               />
             </div>
@@ -109,7 +109,7 @@ const navigateToModule = (moduleId: string) => {
         <span class="progress-label">Progresso Total</span>
         <div class="progress-bar">
           <div
-            class="progress-bar-fill"
+            class="progress-bar-fill progress-bar-animated"
             :style="{ width: `${progressStore.overallProgress}%` }"
           />
         </div>

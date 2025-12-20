@@ -5,10 +5,13 @@ import { useProgressStore } from '../stores/progressStore'
 import { modulesData } from '../content'
 import CodeEditor from '../components/editor/CodeEditor.vue'
 import LessonContent from '../components/lesson/LessonContent.vue'
+import { useConfetti } from '../composables/useConfetti'
+import { useSectionNavigation } from '../composables/useKeyboardShortcuts'
 
 const route = useRoute()
 const router = useRouter()
 const progressStore = useProgressStore()
+const { celebrateSection } = useConfetti()
 
 const moduleId = computed(() => route.params.moduleId as string)
 const sectionId = computed(() => route.params.sectionId as string)
@@ -59,6 +62,19 @@ const goToPrevSection = () => {
   }
 }
 
+// Keyboard navigation
+useSectionNavigation(
+  sectionIndex.value,
+  currentModule.value?.sections.length || 0,
+  (direction) => {
+    if (direction === 'next') {
+      goToNextSection()
+    } else {
+      goToPrevSection()
+    }
+  }
+)
+
 const goToNextExercise = () => {
   if (currentSection.value && currentExerciseIndex.value < currentSection.value.exercises.length - 1) {
     currentExerciseIndex.value++
@@ -102,12 +118,17 @@ const completeCurrentSection = () => {
 
     progressStore.completeSection(moduleId.value, sectionId.value, completedExercises, totalExercises)
 
+    // 🎉 Confetti ao completar seção!
+    celebrateSection()
+
     // Avança para próxima seção ou volta ao módulo
-    if (hasNextSection.value) {
-      goToNextSection()
-    } else {
-      router.push(`/modulo/${moduleId.value}`)
-    }
+    setTimeout(() => {
+      if (hasNextSection.value) {
+        goToNextSection()
+      } else {
+        router.push(`/modulo/${moduleId.value}`)
+      }
+    }, 1000)
   }
 }
 </script>

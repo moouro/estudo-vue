@@ -105,8 +105,8 @@ export const useProgressStore = defineStore('progress', () => {
 
     progress.value.achievements.forEach((unlocked) => {
       const achievement = ACHIEVEMENTS.find((a) => a.id === unlocked.achievementId)
-      if (achievement?.category) {
-        byCategory[achievement.category]++
+      if (achievement && achievement.category) {
+        byCategory[achievement.category] = (byCategory[achievement.category] || 0) + 1
       }
     })
 
@@ -430,10 +430,10 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     // Atualiza última data de acesso
-    const today = new Date().toISOString().split('T')[0]
+    const today = new Date().toISOString().split('T')[0]!
     const lastAccess = stats.lastAccessDate?.split('T')[0]
 
-    if (lastAccess && lastAccess !== today) {
+    if (lastAccess && typeof lastAccess === 'string' && lastAccess !== today) {
       // Verifica se é dia consecutivo
       const lastDate = new Date(lastAccess)
       const todayDate = new Date(today)
@@ -498,6 +498,45 @@ export const useProgressStore = defineStore('progress', () => {
       currentStreak: 0,
       lastAccessDate: new Date().toISOString(),
     }
+  }
+
+  /**
+   * Retorna um resumo estatístico para o dashboard
+   */
+  function getDashboardStats() {
+    const totalModules = Object.keys(modulesData).length
+    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed).length
+    const inProgressModules = Object.values(progress.value.modules).filter(
+      (m) => !m.completed && m.progress > 0
+    ).length
+
+    return {
+      totalModules,
+      completedModules,
+      inProgressModules,
+      overallProgress: overallProgress.value,
+      totalPoints: totalPoints.value,
+      achievements: totalAchievements.value,
+      ...progress.value.stats,
+    }
+  }
+
+  /**
+   * Estima tempo de conclusão de um módulo baseado no progresso atual
+   */
+  function getModuleEstimatedTime(moduleId: string): string {
+    const moduleProgress = getModuleProgress(moduleId)
+    if (!moduleProgress || moduleProgress.completed) return 'Concluído'
+    if (moduleProgress.progress === 0) return '~4 horas'
+
+    const remainingPercent = 100 - moduleProgress.progress
+    const estimatedMinutes = (remainingPercent / 100) * 240 // 4 horas = 240 min
+
+    if (estimatedMinutes < 60) {
+      return `~${Math.round(estimatedMinutes)} min`
+    }
+
+    return `~${Math.round(estimatedMinutes / 60)} horas`
   }
 
   // ============================================
@@ -576,6 +615,8 @@ export const useProgressStore = defineStore('progress', () => {
     // Funções auxiliares
     getModuleProgress,
     getSectionProgress,
+    getDashboardStats,
+    getModuleEstimatedTime,
 
     // Actions
     initializeModule,

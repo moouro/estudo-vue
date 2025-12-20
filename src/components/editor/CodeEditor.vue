@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import type { ExerciseValidation } from '../../types'
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
+import { useCodeEditorShortcuts } from '../../composables/useKeyboardShortcuts'
 
 const props = defineProps<{
   initialCode: string
@@ -36,7 +37,7 @@ const runCode = async () => {
     const sandbox = {
       console: {
         log: (...args: unknown[]) => {
-          logs.push(args.map(a => 
+          logs.push(args.map(a =>
             typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)
           ).join(' '))
         },
@@ -58,19 +59,19 @@ const runCode = async () => {
         ${code.value}
       })
     `
-    
+
     const fn = eval(wrappedCode)
     const result = fn(sandbox.console, sandbox.alert, sandbox.prompt, sandbox.confirm)
-    
+
     if (result !== undefined) {
       logs.push('→ ' + (typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result)))
     }
-    
+
     output.value = logs.join('\n') || '(sem output)'
-    
+
     // Validar resultado
     validateResult(logs)
-    
+
   } catch (error) {
     output.value = `❌ Erro: ${(error as Error).message}`
     isCorrect.value = false
@@ -81,7 +82,7 @@ const runCode = async () => {
 
 const validateResult = (logs: string[]) => {
   const { validation } = props
-  
+
   if (validation.type === 'output') {
     const outputText = logs.join('\n').toLowerCase()
     const expected = String(validation.expected).toLowerCase()
@@ -106,7 +107,7 @@ const validateResult = (logs: string[]) => {
       isCorrect.value = false
     }
   }
-  
+
   if (isCorrect.value) {
     emit('complete')
   }
@@ -128,6 +129,9 @@ const nextHint = () => {
   }
 }
 
+// Keyboard shortcut Ctrl+Enter para executar código
+useCodeEditorShortcuts(runCode)
+
 // Reset quando o código inicial mudar
 watch(() => props.initialCode, (newCode) => {
   code.value = newCode
@@ -144,7 +148,7 @@ const handleTab = (e: KeyboardEvent) => {
     const start = target.selectionStart
     const end = target.selectionEnd
     code.value = code.value.substring(0, start) + '  ' + code.value.substring(end)
-    
+
     // Move cursor after tab
     setTimeout(() => {
       target.selectionStart = target.selectionEnd = start + 2
@@ -162,9 +166,9 @@ const handleTab = (e: KeyboardEvent) => {
           <button class="action-btn" title="Resetar código" @click="resetCode">
             🔄
           </button>
-          <button 
-            v-if="hints && hints.length" 
-            class="action-btn" 
+          <button
+            v-if="hints && hints.length"
+            class="action-btn"
             title="Mostrar dicas"
             @click="showHints = !showHints"
           >
@@ -172,28 +176,31 @@ const handleTab = (e: KeyboardEvent) => {
           </button>
         </div>
       </div>
-      
+
       <div class="editor-body">
         <!-- Área de código -->
         <div class="code-area">
-          <div class="line-numbers">
+          <div class="line-numbers" aria-hidden="true">
             <span v-for="n in code.split('\n').length" :key="n">{{ n }}</span>
           </div>
           <textarea
             v-model="code"
             class="code-input"
             spellcheck="false"
+            aria-label="Editor de código JavaScript"
+            placeholder="Digite seu código aqui..."
             @keydown="handleTab"
           />
         </div>
-        
+
         <!-- Dicas -->
-        <div v-if="showHints && hints" class="hints-panel">
+        <div v-if="showHints && hints" class="hints-panel" role="complementary" aria-label="Dicas do exercício">
           <div class="hint-header">
             <span>💡 Dica {{ currentHintIndex + 1 }} de {{ hints.length }}</span>
-            <button 
-              v-if="currentHintIndex < hints.length - 1" 
+            <button
+              v-if="currentHintIndex < hints.length - 1"
               class="btn btn-sm btn-secondary"
+              aria-label="Mostrar próxima dica"
               @click="nextHint"
             >
               Próxima dica
@@ -206,27 +213,34 @@ const handleTab = (e: KeyboardEvent) => {
       </div>
 
       <div class="editor-footer">
-        <button 
-          class="btn btn-primary" 
+        <button
+          class="btn btn-primary"
           :disabled="isRunning"
+          aria-label="Executar código (Ctrl+Enter)"
           @click="runCode"
         >
           {{ isRunning ? '⏳ Executando...' : '▶️ Executar' }}
         </button>
-        <button class="btn btn-secondary" @click="showSolution">
+        <button
+          class="btn btn-secondary"
+          aria-label="Mostrar solução do exercício"
+          @click="showSolution"
+        >
           👁️ Ver Solução
         </button>
       </div>
     </div>
 
     <!-- Output -->
-    <div class="output-container">
+    <div class="output-container" role="log" aria-live="polite" aria-label="Console de saída">
       <div class="output-header">
         <span class="output-title">📤 Saída</span>
-        <span 
-          v-if="isCorrect !== null" 
+        <span
+          v-if="isCorrect !== null"
           class="validation-badge"
           :class="{ success: isCorrect, error: !isCorrect }"
+          role="status"
+          aria-live="assertive"
         >
           {{ isCorrect ? '✓ Correto!' : '✗ Tente novamente' }}
         </span>
@@ -234,9 +248,7 @@ const handleTab = (e: KeyboardEvent) => {
       <pre class="output-body">{{ output || 'Clique em "Executar" para ver a saída...' }}</pre>
     </div>
   </div>
-</template>
-
-<style scoped>
+</template><style scoped>
 .code-editor {
   display: flex;
   flex-direction: column;

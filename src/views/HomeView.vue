@@ -9,6 +9,7 @@
  *
  * Esta página exibe:
  * - Hero section com introdução
+ * - Dashboard de progresso interativo
  * - Cards de módulos com progresso
  * - Estatísticas gerais
  */
@@ -16,6 +17,7 @@ import { computed } from 'vue'
 import { useProgressStore } from '@/stores/progressStore'
 import { useNavigation } from '@/composables'
 import { MODULES_CONFIG } from '@/config'
+import ProgressDashboard from '@/components/common/ProgressDashboard.vue'
 
 const progressStore = useProgressStore()
 const { goToModule } = useNavigation()
@@ -51,6 +53,13 @@ const startModule = (moduleId: string) => {
  */
 const getModuleProgress = (moduleId: string) => {
   return progressStore.getModuleProgress(moduleId)?.progress || 0
+}
+
+/**
+ * Retorna tempo estimado para completar um módulo
+ */
+const getEstimatedTime = (moduleId: string) => {
+  return progressStore.getModuleEstimatedTime(moduleId)
 }
 </script>
 
@@ -95,6 +104,9 @@ const getModuleProgress = (moduleId: string) => {
         </div>
       </div>
     </section>
+
+    <!-- Progress Dashboard -->
+    <ProgressDashboard v-if="progressStore.overallProgress > 0" />
 
     <!-- Learning Path -->
     <section class="learning-path">
@@ -148,11 +160,12 @@ const getModuleProgress = (moduleId: string) => {
             <div class="module-footer">
               <div class="module-meta">
                 <span class="meta-item">📚 {{ module.projectsCount }} projetos</span>
+                <span class="meta-item">⏱️ {{ getEstimatedTime(module.id) }}</span>
               </div>
               <div v-if="getModuleProgress(module.id) > 0" class="module-progress-info">
                 <div class="progress-bar">
                   <div
-                    class="progress-bar-fill"
+                    class="progress-bar-fill progress-bar-animated"
                     :style="{ width: `${getModuleProgress(module.id)}%` }"
                   />
                 </div>
