@@ -26,6 +26,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import type { UserProgress, ModuleProgress, SectionProgress } from '@/types'
 import { STORAGE_KEYS, QUIZ_CONFIG } from '@/config'
+import { modulesData } from '@/content'
 
 /**
  * Store de Progresso
@@ -186,7 +187,6 @@ export const useProgressStore = defineStore('progress', () => {
 
     updateModuleProgress(moduleId)
   }
-
   /**
    * Atualiza o progresso do módulo baseado nas seções completas
    */
@@ -194,11 +194,14 @@ export const useProgressStore = defineStore('progress', () => {
     const module = progress.value.modules[moduleId]
     if (!module) return
 
-    const sections = Object.values(module.sections)
-    if (sections.length === 0) return
+    // Busca o total real de seções do módulo
+    const moduleData = modulesData[moduleId]
+    if (!moduleData) return
 
-    const completedSections = sections.filter((s) => s.completed).length
-    module.progress = Math.round((completedSections / sections.length) * 100)
+    const totalSections = moduleData.sections.length
+    const completedSections = Object.values(module.sections).filter((s) => s.completed).length
+
+    module.progress = Math.round((completedSections / totalSections) * 100)
   }
 
   /**
