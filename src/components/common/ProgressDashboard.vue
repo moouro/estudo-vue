@@ -11,7 +11,7 @@ const lastSection = computed(() => progressStore.lastAccessedSection)
 
 const continueWhereStopped = () => {
   if (lastSection.value) {
-    router.push(`/module/${lastSection.value.moduleId}/${lastSection.value.sectionId}`)
+    router.push(`/modulo/${lastSection.value.moduleId}/secao/${lastSection.value.sectionId}`)
   }
 }
 
