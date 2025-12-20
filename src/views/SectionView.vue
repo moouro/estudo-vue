@@ -74,7 +74,7 @@ const goToPrevExercise = () => {
 const onExerciseComplete = () => {
   if (currentSection.value && currentExercise.value) {
     progressStore.completeExercise(moduleId.value, sectionId.value, currentExercise.value.id)
-    
+
     // Auto-advance to next exercise
     if (currentExerciseIndex.value < currentSection.value.exercises.length - 1) {
       setTimeout(() => {
@@ -87,6 +87,27 @@ const onExerciseComplete = () => {
 const goToProject = () => {
   if (currentSection.value) {
     router.push(`/modulo/${moduleId.value}/projeto/${currentSection.value.project.id}`)
+  }
+}
+
+const isSectionCompleted = computed(() => {
+  const sectionProgress = progressStore.getSectionProgress(moduleId.value, sectionId.value)
+  return sectionProgress?.completed || false
+})
+
+const completeCurrentSection = () => {
+  if (currentSection.value) {
+    const totalExercises = currentSection.value.exercises.length
+    const completedExercises = progressStore.getSectionProgress(moduleId.value, sectionId.value)?.exercisesCompleted || totalExercises
+
+    progressStore.completeSection(moduleId.value, sectionId.value, completedExercises, totalExercises)
+
+    // Avança para próxima seção ou volta ao módulo
+    if (hasNextSection.value) {
+      goToNextSection()
+    } else {
+      router.push(`/modulo/${moduleId.value}`)
+    }
   }
 }
 </script>
@@ -148,7 +169,7 @@ const goToProject = () => {
       <!-- Tab: Conteúdo -->
       <div v-if="currentTab === 'content'" class="content-tab">
         <LessonContent :content="currentSection.content" />
-        
+
         <div class="content-actions">
           <button class="btn btn-primary" @click="currentTab = 'exercises'">
             Praticar com Exercícios →
@@ -200,19 +221,51 @@ const goToProject = () => {
           <span class="project-icon">🚀</span>
           <h3>{{ currentSection.project.title }}</h3>
           <p>{{ currentSection.project.description }}</p>
-          
+
           <h4>Objetivos</h4>
           <ul class="objectives-list">
             <li v-for="objective in currentSection.project.objectives" :key="objective">
               {{ objective }}
             </li>
           </ul>
-          
-          <button class="btn btn-primary" @click="goToProject">
-            Começar Projeto →
-          </button>
+
+          <div class="project-actions">
+            <button class="btn btn-primary" @click="goToProject">
+              Começar Projeto →
+            </button>
+          </div>
         </div>
       </div>
+    </div>
+
+    <!-- Botão de Conclusão da Seção -->
+    <div class="section-footer">
+      <button
+        v-if="!isSectionCompleted"
+        class="btn btn-success btn-lg"
+        @click="completeCurrentSection"
+      >
+        ✓ Concluir Seção
+      </button>
+      <div v-else class="completion-badge">
+        <span class="badge-icon">✓</span>
+        <span>Seção Concluída</span>
+      </div>
+
+      <button
+        v-if="hasNextSection"
+        class="btn btn-primary"
+        @click="goToNextSection"
+      >
+        Próxima Seção →
+      </button>
+      <router-link
+        v-else
+        :to="`/modulo/${moduleId}`"
+        class="btn btn-primary"
+      >
+        Voltar ao Módulo
+      </router-link>
     </div>
   </div>
 
@@ -402,5 +455,52 @@ const goToProject = () => {
 .section-not-found {
   text-align: center;
   padding: var(--spacing-2xl);
+}
+
+.section-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-2xl);
+  padding-top: var(--spacing-xl);
+  border-top: 2px solid var(--color-bg-tertiary);
+}
+
+.btn-lg {
+  padding: var(--spacing-md) var(--spacing-xl);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #42b883, #35a372);
+  border-color: #42b883;
+}
+
+.btn-success:hover {
+  background: linear-gradient(135deg, #35a372, #2d8f5f);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(66, 184, 131, 0.3);
+}
+
+.completion-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: linear-gradient(135deg, rgba(66, 184, 131, 0.1), rgba(53, 163, 114, 0.1));
+  border: 2px solid #42b883;
+  border-radius: var(--radius-lg);
+  color: #42b883;
+  font-weight: 600;
+}
+
+.badge-icon {
+  font-size: var(--font-size-xl);
+}
+
+.project-actions {
+  margin-top: var(--spacing-lg);
 }
 </style>
