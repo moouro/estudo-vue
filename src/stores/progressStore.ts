@@ -24,9 +24,16 @@
  */
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { UserProgress, ModuleProgress, SectionProgress } from '@/types'
+import type {
+  UserProgress,
+  ModuleProgress,
+  SectionProgress,
+  UnlockedAchievement,
+  UserStats,
+} from '@/types'
 import { STORAGE_KEYS, QUIZ_CONFIG } from '@/config'
 import { modulesData } from '@/content'
+import { ACHIEVEMENTS } from '@/config/achievements'
 
 /**
  * Store de Progresso
@@ -78,6 +85,68 @@ export const useProgressStore = defineStore('progress', () => {
 
     const totalProgress = modules.reduce((sum, m) => sum + (m.progress || 0), 0)
     return Math.round(totalProgress / modules.length)
+  })
+
+  /**
+   * Total de conquistas desbloqueadas
+   */
+  const totalAchievements = computed(() => progress.value.achievements.length)
+
+  /**
+   * Conquistas por categoria
+   */
+  const achievementsByCategory = computed(() => {
+    const byCategory: Record<string, number> = {
+      progress: 0,
+      mastery: 0,
+      consistency: 0,
+      completion: 0,
+    }
+
+    progress.value.achievements.forEach((unlocked) => {
+      const achievement = ACHIEVEMENTS.find((a) => a.id === unlocked.achievementId)
+      if (achievement?.category) {
+        byCategory[achievement.category]++
+      }
+    })
+
+    return byCategory
+  })
+
+  /**
+   * Total de pontos de conquistas
+   */
+  const totalPoints = computed(() => {
+    return progress.value.achievements.reduce((total, unlocked) => {
+      const achievement = ACHIEVEMENTS.find((a) => a.id === unlocked.achievementId)
+      return total + (achievement?.points || 0)
+    }, 0)
+  })
+
+  /**
+   * Tempo estimado para completar todos os módulos (em horas)
+   */
+  const estimatedTimeRemaining = computed(() => {
+    const totalModules = Object.keys(modulesData).length
+    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed).length
+    const remainingModules = totalModules - completedModules
+
+    // Estimativa: 2 horas por módulo
+    return remainingModules * 2
+  })
+
+  /**
+   * Última seção acessada (para "Continuar de onde parou")
+   */
+  const lastAccessedSection = computed(() => {
+    if (!progress.value.currentModule || !progress.value.currentSection) {
+      return null
+    }
+
+    return {
+      moduleId: progress.value.currentModule,
+      sectionId: progress.value.currentSection,
+    }
   })
 
   // ============================================
@@ -143,6 +212,14 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     updateModuleProgress(moduleId)
+    updateStats()
+
+    // Verifica conquista de dedicado (todos exercícios de uma seção)
+    if (exercisesCompleted === totalExercises && totalExercises > 0) {
+      unlockAchievement('dedicado')
+    }
+
+    checkAndUnlockAchievements()
   }
 
   /**
@@ -164,6 +241,7 @@ export const useProgressStore = defineStore('progress', () => {
 
     module.sections[sectionId].exercisesCompleted++
     updateModuleProgress(moduleId)
+    updateStats()
   }
 
   /**
@@ -185,7 +263,14 @@ export const useProgressStore = defineStore('progress', () => {
       module.progress = 100
     }
 
+    // Conquista de perfeccionista (100% no quiz)
+    if (module.quizScore === 100) {
+      unlockAchievement('perfeccionista')
+    }
+
     updateModuleProgress(moduleId)
+    updateStats()
+    checkAndUnlockAchievements()
   }
   /**
    * Atualiza o progresso do módulo baseado nas seções completas
@@ -221,6 +306,197 @@ export const useProgressStore = defineStore('progress', () => {
       currentSection: '',
       modules: {},
       startedAt: new Date().toISOString(),
+      achievements: [],
+      stats: createDefaultStats(),
+    }
+  }
+
+  /**
+   * Desbloqueia uma conquista
+   */
+  function unlockAchievement(achievementId: string): boolean {
+    // Verifica se já foi desbloqueada
+    const alreadyUnlocked = progress.value.achievements.some(
+      (a) => a.achievementId === achievementId
+    )
+
+    if (alreadyUnlocked) {
+      return false
+    }
+
+    // Adiciona conquista
+    const unlocked: UnlockedAchievement = {
+      achievementId,
+      unlockedAt: new Date().toISOString(),
+    }
+
+    progress.value.achievements.push(unlocked)
+    return true
+  }
+
+  /**
+   * Verifica e desbloqueia conquistas automaticamente
+   */
+  function checkAndUnlockAchievements(): string[] {
+    const newAchievements: string[] = []
+
+    // Primeiro Passo - completar primeira seção
+    const totalSectionsCompleted = Object.values(progress.value.modules).reduce((total, module) => {
+      return total + Object.values(module.sections).filter((s) => s.completed).length
+    }, 0)
+
+    if (totalSectionsCompleted >= 1 && unlockAchievement('primeiro-passo')) {
+      newAchievements.push('primeiro-passo')
+    }
+
+    // Maratonista - completar módulo inteiro
+    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed)
+    if (completedModules.length >= 1 && unlockAchievement('maratonista')) {
+      newAchievements.push('maratonista')
+    }
+
+    // Expert - completar todos os 4 módulos
+    if (completedModules.length >= 4 && unlockAchievement('expert')) {
+      newAchievements.push('expert')
+    }
+
+    // Quiz Master - passar em todos os quizzes
+    const allQuizzesPassed = Object.values(progress.value.modules).every(
+      (m) => m.quizCompleted && m.quizScore >= QUIZ_CONFIG.PASSING_SCORE
+    )
+    if (
+      allQuizzesPassed &&
+      Object.keys(progress.value.modules).length >= 4 &&
+      unlockAchievement('quiz-master')
+    ) {
+      newAchievements.push('quiz-master')
+    }
+
+    // Conquistas por módulo específico
+    const moduleAchievements: Record<string, string> = {
+      javascript: 'iniciante-js',
+      typescript: 'mestre-ts',
+      'vue-basics': 'vue-iniciante',
+      'vue-ecosystem': 'vue-avancado',
+    }
+
+    Object.entries(moduleAchievements).forEach(([moduleId, achievementId]) => {
+      const module = progress.value.modules[moduleId]
+      if (module?.completed && unlockAchievement(achievementId)) {
+        newAchievements.push(achievementId)
+      }
+    })
+
+    return newAchievements
+  }
+
+  /**
+   * Atualiza estatísticas do usuário
+   */
+  function updateStats(): void {
+    const stats = progress.value.stats
+
+    // Total de exercícios completados
+    stats.totalExercisesCompleted = Object.values(progress.value.modules).reduce(
+      (total, module) => {
+        return (
+          total +
+          Object.values(module.sections).reduce(
+            (sum, section) => sum + section.exercisesCompleted,
+            0
+          )
+        )
+      },
+      0
+    )
+
+    // Total de quizzes passados
+    stats.totalQuizzesPassed = Object.values(progress.value.modules).filter(
+      (m) => m.quizCompleted && m.quizScore >= QUIZ_CONFIG.PASSING_SCORE
+    ).length
+
+    // Total de seções completadas
+    stats.totalSectionsCompleted = Object.values(progress.value.modules).reduce((total, module) => {
+      return total + Object.values(module.sections).filter((s) => s.completed).length
+    }, 0)
+
+    // Melhor pontuação em quiz
+    const allScores = Object.values(progress.value.modules)
+      .filter((m) => m.quizCompleted)
+      .map((m) => m.quizScore)
+
+    if (allScores.length > 0) {
+      stats.bestQuizScore = Math.max(...allScores)
+    }
+
+    // Atualiza última data de acesso
+    const today = new Date().toISOString().split('T')[0]
+    const lastAccess = stats.lastAccessDate?.split('T')[0]
+
+    if (lastAccess && lastAccess !== today) {
+      // Verifica se é dia consecutivo
+      const lastDate = new Date(lastAccess)
+      const todayDate = new Date(today)
+      const diffDays = Math.floor(
+        (todayDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24)
+      )
+
+      if (diffDays === 1) {
+        stats.currentStreak++
+
+        // Conquista de persistência
+        if (stats.currentStreak >= 3) {
+          unlockAchievement('persistente')
+        }
+      } else if (diffDays > 1) {
+        stats.currentStreak = 1
+      }
+
+      stats.lastAccessDate = new Date().toISOString()
+    }
+  }
+
+  /**
+   * Exporta progresso como JSON
+   */
+  function exportProgress(): string {
+    return JSON.stringify(progress.value, null, 2)
+  }
+
+  /**
+   * Importa progresso de JSON
+   */
+  function importProgress(jsonData: string): boolean {
+    try {
+      const imported = JSON.parse(jsonData) as UserProgress
+
+      // Validação básica
+      if (!imported.modules || !imported.startedAt || !imported.achievements || !imported.stats) {
+        return false
+      }
+
+      progress.value = imported
+      return true
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error('Erro ao importar progresso:', e)
+      return false
+    }
+  }
+
+  /**
+   * Cria estatísticas padrão
+   */
+  function createDefaultStats(): UserStats {
+    return {
+      totalExercisesCompleted: 0,
+      totalQuizzesPassed: 0,
+      totalProjectsCompleted: 0,
+      totalSectionsCompleted: 0,
+      totalStudyTime: 0,
+      bestQuizScore: 0,
+      currentStreak: 0,
+      lastAccessDate: new Date().toISOString(),
     }
   }
 
@@ -235,7 +511,17 @@ export const useProgressStore = defineStore('progress', () => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.PROGRESS)
       if (saved) {
-        return JSON.parse(saved)
+        const parsed = JSON.parse(saved) as UserProgress
+
+        // Migração: adiciona achievements e stats se não existirem
+        if (!parsed.achievements) {
+          parsed.achievements = []
+        }
+        if (!parsed.stats) {
+          parsed.stats = createDefaultStats()
+        }
+
+        return parsed
       }
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -247,6 +533,8 @@ export const useProgressStore = defineStore('progress', () => {
       currentSection: '',
       modules: {},
       startedAt: new Date().toISOString(),
+      achievements: [],
+      stats: createDefaultStats(),
     }
   }
 
@@ -279,6 +567,11 @@ export const useProgressStore = defineStore('progress', () => {
     currentModule,
     currentSection,
     overallProgress,
+    totalAchievements,
+    achievementsByCategory,
+    totalPoints,
+    estimatedTimeRemaining,
+    lastAccessedSection,
 
     // Funções auxiliares
     getModuleProgress,
@@ -291,5 +584,10 @@ export const useProgressStore = defineStore('progress', () => {
     completeQuiz,
     setCurrentPosition,
     resetProgress,
+    unlockAchievement,
+    checkAndUnlockAchievements,
+    updateStats,
+    exportProgress,
+    importProgress,
   }
 })

@@ -1,19 +1,25 @@
 import type { Module } from '../../types'
 
 export const vueEcosystemModule: Module = {
-    id: 'vue-ecosystem',
-    title: 'Ecossistema Vue',
-    description: 'Explore as ferramentas que completam o Vue.js',
-    icon: '🌐',
-    sections: [
+  id: 'vue-ecosystem',
+  title: 'Ecossistema Vue',
+  description: 'Explore as ferramentas que completam o Vue.js',
+  icon: '🌐',
+  sections: [
+    {
+      id: 'vue-router-basics',
+      title: 'Vue Router - Básico',
+      description: 'Navegação em SPAs',
+      content: [
         {
-            id: 'vue-router',
-            title: 'Vue Router',
-            description: 'Navegação em SPAs',
-            content: [
-                { id: '1-intro', type: 'text', content: `<h2>Vue Router</h2><p>Gerencia navegação entre páginas sem recarregar:</p>` },
-                {
-                    id: '1-config', type: 'code', content: `// router/index.ts
+          id: '1-intro',
+          type: 'text',
+          content: `<h2>Vue Router</h2><p>Gerencia navegação entre páginas sem recarregar:</p>`,
+        },
+        {
+          id: '1-config',
+          type: 'code',
+          content: `// router/index.ts
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
@@ -25,9 +31,12 @@ const routes = [
 export default createRouter({
   history: createWebHistory(),
   routes
-})` },
-                {
-                    id: '1-nav', type: 'example', content: `<!-- Navegação -->
+})`,
+        },
+        {
+          id: '1-nav',
+          type: 'example',
+          content: `<!-- Navegação -->
 <router-link to="/">Home</router-link>
 <router-link to="/sobre">Sobre</router-link>
 
@@ -39,36 +48,371 @@ export default createRouter({
 import { useRoute } from 'vue-router'
 const route = useRoute()
 console.log(route.params.id)
-</script>` }
-            ],
-            exercises: [
-                { id: 'ex-eco-1', title: 'Criar Rota', description: 'Configure uma rota para /contato', initialCode: `// Adicione rota para /contato`, solution: `{ path: '/contato', component: () => import('./Contato.vue') }`, hints: ['Use lazy loading com import()'], validation: { type: 'output', expected: 'path' } }
-            ],
-            project: { id: 'spa-multipaginas', title: 'SPA Multi-páginas', description: 'Site com múltiplas páginas', objectives: ['Configurar 3+ rotas', 'Navegação com router-link', 'Rota dinâmica'], starterCode: `// SPA`, hints: ['useRoute para params'], solution: `const router = createRouter({})` }
+</script>`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-eco-1',
+          title: 'Criar Rota',
+          description: 'Configure uma rota para /contato',
+          initialCode: `// Adicione rota para /contato\nconst routes = []`,
+          solution: `const routes = [\n  { path: '/contato', component: () => import('./Contato.vue') }\n]`,
+          hints: ['Use lazy loading com import()'],
+          validation: { type: 'output', expected: 'path' },
         },
         {
-            id: 'pinia',
-            title: 'Pinia (Estado Global)',
-            description: 'Gerenciamento de estado para Vue',
-            content: [
-                { id: '2-intro', type: 'text', content: `<h2>Pinia</h2><p>Store centralizada para estado compartilhado:</p>` },
-                {
-                    id: '2-store', type: 'code', content: `// stores/contador.ts
+          id: 'ex-eco-2',
+          title: 'Router Link',
+          description: 'Crie um link para a página /sobre',
+          initialCode: `<!-- Link para sobre -->\n`,
+          solution: `<router-link to="/sobre">Sobre</router-link>`,
+          hints: ['Use router-link com prop to'],
+          validation: { type: 'output', expected: 'router-link' },
+        },
+        {
+          id: 'ex-eco-3',
+          title: 'Usar Parâmetros',
+          description: 'Acesse o parâmetro id da rota',
+          initialCode: `// Acesse route.params.id\n`,
+          solution: `const route = useRoute()\nconst id = route.params.id`,
+          hints: ['Use useRoute()'],
+          validation: { type: 'output', expected: 'params' },
+        },
+      ],
+      project: {
+        id: 'spa-multipaginas',
+        title: 'SPA Multi-páginas',
+        description: 'Site com múltiplas páginas',
+        objectives: ['Configurar 3+ rotas', 'Navegação com router-link', 'Rota dinâmica'],
+        starterCode: `// SPA`,
+        hints: ['useRoute para params'],
+        solution: `const router = createRouter({})`,
+      },
+    },
+    {
+      id: 'vue-router-advanced',
+      title: 'Vue Router - Rotas Dinâmicas',
+      description: 'Parâmetros e rotas aninhadas',
+      content: [
+        {
+          id: '2-dynamic',
+          type: 'text',
+          content: `<h2>Rotas Dinâmicas</h2><p>Rotas com parâmetros variáveis como /user/:id:</p>`,
+        },
+        {
+          id: '2-params',
+          type: 'code',
+          content: `// Rota com parâmetros
+const routes = [
+  {
+    path: '/user/:id',
+    name: 'User',
+    component: UserView,
+    // Props automáticos
+    props: true
+  },
+  {
+    path: '/post/:id(\\\\d+)', // Regex: só números
+    component: PostView
+  }
+]
+
+// No componente
+<script setup>
+defineProps<{ id: string }>()
+</script>`,
+        },
+        {
+          id: '2-nested',
+          type: 'example',
+          content: `// Rotas aninhadas
+const routes = [
+  {
+    path: '/usuario/:id',
+    component: UsuarioLayout,
+    children: [
+      { path: '', component: UsuarioPerfil },
+      { path: 'posts', component: UsuarioPosts },
+      { path: 'configuracoes', component: UsuarioConfig }
+    ]
+  }
+]
+
+// UsuarioLayout.vue
+<template>
+  <div>
+    <h1>Usuário {{ id }}</h1>
+    <nav>
+      <router-link to="">Perfil</router-link>
+      <router-link to="posts">Posts</router-link>
+    </nav>
+    <router-view />
+  </div>
+</template>`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-router-1',
+          title: 'Rota com ID',
+          description: 'Crie rota /produto/:id',
+          initialCode: `const routes = []`,
+          solution: `const routes = [{ path: '/produto/:id', component: ProdutoView }]`,
+          hints: ['Use : para parâmetros'],
+          validation: { type: 'output', expected: 'path' },
+        },
+        {
+          id: 'ex-router-2',
+          title: 'Rotas Aninhadas',
+          description: 'Configure children em uma rota',
+          initialCode: `// Rota com children`,
+          solution: `{ path: '/dashboard', component: Dashboard, children: [{ path: 'stats', component: Stats }] }`,
+          hints: ['Propriedade children é um array'],
+          validation: { type: 'output', expected: 'children' },
+        },
+        {
+          id: 'ex-router-3',
+          title: 'Props Route',
+          description: 'Habilite props: true em rota',
+          initialCode: `// Rota com props`,
+          solution: `{ path: '/user/:id', component: User, props: true }`,
+          hints: ['props: true passa params como props'],
+          validation: { type: 'output', expected: 'props' },
+        },
+      ],
+      project: {
+        id: 'blog-rotas',
+        title: 'Blog com Rotas',
+        description: 'Sistema de blog com rotas dinâmicas',
+        objectives: ['Rota /post/:id', 'Lista de posts', 'Navegação entre posts'],
+        starterCode: `// Blog Routes`,
+        hints: ['Use useRoute() para acessar id'],
+        solution: `// Implementação completa`,
+      },
+    },
+    {
+      id: 'vue-router-guards',
+      title: 'Navigation Guards',
+      description: 'Controle de acesso e navegação',
+      content: [
+        {
+          id: '3-guards',
+          type: 'text',
+          content: `<h2>Navigation Guards</h2><p>Interceptam navegação para validar ou redirecionar:</p>`,
+        },
+        {
+          id: '3-global',
+          type: 'code',
+          content: `// Global Guard
+router.beforeEach((to, from, next) => {
+  // Verifica autenticação
+  if (to.meta.requiresAuth && !isAuthenticated()) {
+    next('/login')
+  } else {
+    next()
+  }
+})
+
+// Per-Route Guard
+const routes = [
+  {
+    path: '/admin',
+    component: Admin,
+    beforeEnter: (to, from) => {
+      if (!isAdmin()) {
+        return '/forbidden'
+      }
+    }
+  }
+]`,
+        },
+        {
+          id: '3-component',
+          type: 'example',
+          content: `// Component Guard
+<script setup>
+import { onBeforeRouteLeave } from 'vue-router'
+
+const hasUnsavedChanges = ref(false)
+
+onBeforeRouteLeave((to, from) => {
+  if (hasUnsavedChanges.value) {
+    const answer = window.confirm(
+      'Você tem alterações não salvas. Deseja sair?'
+    )
+    if (!answer) return false
+  }
+})
+</script>`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-guard-1',
+          title: 'beforeEach',
+          description: 'Crie guard global que loga navegação',
+          initialCode: `router.beforeEach((to, from, next) => {})`,
+          solution: `router.beforeEach((to, from, next) => { console.log('Navegando para:', to.path); next() })`,
+          hints: ['Use console.log e next()'],
+          validation: { type: 'output', expected: 'next' },
+        },
+        {
+          id: 'ex-guard-2',
+          title: 'Proteger Rota',
+          description: 'Adicione meta.requiresAuth e valide',
+          initialCode: `// Rota protegida`,
+          solution: `{ path: '/dashboard', meta: { requiresAuth: true }, component: Dashboard }`,
+          hints: ['Use meta para metadados'],
+          validation: { type: 'output', expected: 'meta' },
+        },
+        {
+          id: 'ex-guard-3',
+          title: 'Route Leave',
+          description: 'Use onBeforeRouteLeave para confirmar saída',
+          initialCode: `// Confirmar antes de sair`,
+          solution: `onBeforeRouteLeave(() => { return window.confirm('Sair?') })`,
+          hints: ['Retorne false para cancelar'],
+          validation: { type: 'output', expected: 'onBeforeRouteLeave' },
+        },
+      ],
+      project: {
+        id: 'auth-system',
+        title: 'Sistema de Autenticação',
+        description: 'App com login e rotas protegidas',
+        objectives: ['Login page', 'Protected routes', 'Redirect após login'],
+        starterCode: `// Auth System`,
+        hints: ['Use beforeEach para verificar auth'],
+        solution: `// Sistema completo`,
+      },
+    },
+    {
+      id: 'vue-router-lazy',
+      title: 'Lazy Loading de Rotas',
+      description: 'Otimização de carregamento',
+      content: [
+        {
+          id: '4-lazy',
+          type: 'text',
+          content: `<h2>Lazy Loading</h2><p>Carregue componentes sob demanda para melhor performance:</p>`,
+        },
+        {
+          id: '4-syntax',
+          type: 'code',
+          content: `// Lazy Loading com import()
+const routes = [
+  {
+    path: '/dashboard',
+    // Carrega apenas quando acessar /dashboard
+    component: () => import('./views/Dashboard.vue')
+  },
+  {
+    path: '/admin',
+    // Chunk nomeado para debugging
+    component: () => import(
+      /* webpackChunkName: "admin" */
+      './views/Admin.vue'
+    )
+  }
+]`,
+        },
+        {
+          id: '4-prefetch',
+          type: 'example',
+          content: `// Prefetch para rotas importantes
+const routes = [
+  {
+    path: '/',
+    component: Home,
+    meta: {
+      // Pré-carrega quando idle
+      prefetch: true
+    }
+  }
+]
+
+// Magic Comments do Vite
+component: () => import(
+  /* @vite-ignore */
+  './views/Dynamic.vue'
+)`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-lazy-1',
+          title: 'Import Dinâmico',
+          description: 'Converta para lazy loading',
+          initialCode: `import About from './About.vue'\n{ path: '/about', component: About }`,
+          solution: `{ path: '/about', component: () => import('./About.vue') }`,
+          hints: ['Use arrow function com import()'],
+          validation: { type: 'output', expected: 'import' },
+        },
+        {
+          id: 'ex-lazy-2',
+          title: 'Chunk Name',
+          description: 'Adicione webpackChunkName',
+          initialCode: `component: () => import('./Admin.vue')`,
+          solution: `component: () => import(/* webpackChunkName: "admin" */ './Admin.vue')`,
+          hints: ['Use comentário mágico'],
+          validation: { type: 'output', expected: 'webpackChunkName' },
+        },
+        {
+          id: 'ex-lazy-3',
+          title: 'Lazy + Guard',
+          description: 'Combine lazy loading com beforeEnter',
+          initialCode: `// Rota lazy e protegida`,
+          solution: `{ path: '/secret', component: () => import('./Secret.vue'), beforeEnter: checkAuth }`,
+          hints: ['Lazy loading não impede guards'],
+          validation: { type: 'output', expected: 'beforeEnter' },
+        },
+      ],
+      project: {
+        id: 'optimized-app',
+        title: 'App Otimizado',
+        description: 'SPA com rotas otimizadas',
+        objectives: ['Todas rotas lazy', 'Chunks nomeados', 'Loading states'],
+        starterCode: `// Optimized Routes`,
+        hints: ['Use Suspense para loading'],
+        solution: `// App otimizado`,
+      },
+    },
+    {
+      id: 'pinia-basics',
+      title: 'Pinia - Básico',
+      description: 'Gerenciamento de estado para Vue',
+      content: [
+        {
+          id: '5-intro',
+          type: 'text',
+          content: `<h2>Pinia</h2><p>Store centralizada para estado compartilhado:</p>`,
+        },
+        {
+          id: '5-store',
+          type: 'code',
+          content: `// stores/contador.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export const useContadorStore = defineStore('contador', () => {
+  // State
   const count = ref(0)
+
+  // Getters
   const dobro = computed(() => count.value * 2)
-  
+
+  // Actions
   function incrementar() {
     count.value++
   }
-  
+
   return { count, dobro, incrementar }
-})` },
-                {
-                    id: '2-uso', type: 'example', content: `// Usando no componente
+})`,
+        },
+        {
+          id: '5-uso',
+          type: 'example',
+          content: `// Usando no componente
 <script setup>
 import { useContadorStore } from '@/stores/contador'
 
@@ -79,21 +423,397 @@ const store = useContadorStore()
   <p>Count: {{ store.count }}</p>
   <p>Dobro: {{ store.dobro }}</p>
   <button @click="store.incrementar">+1</button>
-</template>` }
-            ],
-            exercises: [
-                { id: 'ex-eco-2', title: 'Criar Store', description: 'Crie uma store para carrinho', initialCode: `// Store para carrinho de compras`, solution: `export const useCarrinhoStore = defineStore('carrinho', () => { const items = ref([]) })`, hints: ['defineStore com Composition API'], validation: { type: 'output', expected: 'defineStore' } }
-            ],
-            project: { id: 'carrinho-compras', title: 'Carrinho de Compras', description: 'E-commerce simples com Pinia', objectives: ['Store para produtos', 'Store para carrinho', 'Adicionar/remover itens'], starterCode: `// Carrinho`, hints: ['Duas stores: produtos e carrinho'], solution: `const items = ref([])` }
+</template>`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-pinia-1',
+          title: 'Criar Store',
+          description: 'Crie store de tarefas com array',
+          initialCode: `export const useTarefasStore = defineStore('tarefas', () => {})`,
+          solution: `export const useTarefasStore = defineStore('tarefas', () => { const tarefas = ref([]); return { tarefas } })`,
+          hints: ['Use ref([]) para array reativo'],
+          validation: { type: 'output', expected: 'ref' },
         },
         {
-            id: 'projeto-final',
-            title: 'Projeto Final Integrado',
-            description: 'Combine tudo que aprendeu',
-            content: [
-                { id: '3-intro', type: 'text', content: `<h2>Dashboard Completo</h2><p>Vamos construir um dashboard que integra tudo:</p>` },
-                {
-                    id: '3-estrutura', type: 'code', content: `// Estrutura do Projeto
+          id: 'ex-pinia-2',
+          title: 'Getter',
+          description: 'Crie computed para tarefas completas',
+          initialCode: `// Getter para filtrar completas`,
+          solution: `const completas = computed(() => tarefas.value.filter(t => t.done))`,
+          hints: ['computed retorna valor calculado'],
+          validation: { type: 'output', expected: 'computed' },
+        },
+        {
+          id: 'ex-pinia-3',
+          title: 'Action',
+          description: 'Função para adicionar tarefa',
+          initialCode: `function adicionarTarefa(texto) {}`,
+          solution: `function adicionarTarefa(texto) { tarefas.value.push({ id: Date.now(), texto, done: false }) }`,
+          hints: ['Push no array'],
+          validation: { type: 'output', expected: 'push' },
+        },
+      ],
+      project: {
+        id: 'todo-pinia',
+        title: 'Todo App com Pinia',
+        description: 'Lista de tarefas com store',
+        objectives: ['Store de tarefas', 'Adicionar/remover', 'Toggle done'],
+        starterCode: `// Todo Store`,
+        hints: ['Um array de objetos'],
+        solution: `// Store completa`,
+      },
+    },
+    {
+      id: 'pinia-advanced',
+      title: 'Pinia - Actions Assíncronas',
+      description: 'Gerenciamento de API e async/await',
+      content: [
+        {
+          id: '6-async',
+          type: 'text',
+          content: `<h2>Actions Assíncronas</h2><p>Buscar dados de APIs com Pinia:</p>`,
+        },
+        {
+          id: '6-fetch',
+          type: 'code',
+          content: `// stores/users.ts
+export const useUsersStore = defineStore('users', () => {
+  const users = ref([])
+  const loading = ref(false)
+  const error = ref(null)
+
+  async function fetchUsers() {
+    loading.value = true
+    error.value = null
+
+    try {
+      const response = await fetch('/api/users')
+      users.value = await response.json()
+    } catch (e) {
+      error.value = e.message
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { users, loading, error, fetchUsers }
+})`,
+        },
+        {
+          id: '6-usage',
+          type: 'example',
+          content: `// No componente
+<script setup>
+import { onMounted } from 'vue'
+import { useUsersStore } from '@/stores/users'
+
+const usersStore = useUsersStore()
+
+onMounted(() => {
+  usersStore.fetchUsers()
+})
+</script>
+
+<template>
+  <div v-if="usersStore.loading">Carregando...</div>
+  <div v-else-if="usersStore.error">Erro: {{ usersStore.error }}</div>
+  <ul v-else>
+    <li v-for="user in usersStore.users" :key="user.id">
+      {{ user.name }}
+    </li>
+  </ul>
+</template>`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-async-1',
+          title: 'Action Assíncrona',
+          description: 'Crie action async para buscar posts',
+          initialCode: `async function fetchPosts() {}`,
+          solution: `async function fetchPosts() { const res = await fetch('/api/posts'); posts.value = await res.json() }`,
+          hints: ['Use async/await'],
+          validation: { type: 'output', expected: 'await' },
+        },
+        {
+          id: 'ex-async-2',
+          title: 'Loading State',
+          description: 'Adicione loading antes e depois',
+          initialCode: `async function fetch() { /* fetch */ }`,
+          solution: `async function fetch() { loading.value = true; await getData(); loading.value = false }`,
+          hints: ['Set true antes, false depois'],
+          validation: { type: 'output', expected: 'loading' },
+        },
+        {
+          id: 'ex-async-3',
+          title: 'Error Handling',
+          description: 'Use try/catch para erros',
+          initialCode: `async function load() {}`,
+          solution: `async function load() { try { await fetch() } catch (e) { error.value = e.message } }`,
+          hints: ['catch captura erros'],
+          validation: { type: 'output', expected: 'catch' },
+        },
+      ],
+      project: {
+        id: 'api-dashboard',
+        title: 'Dashboard com API',
+        description: 'App que consome API REST',
+        objectives: ['Fetch de dados', 'Loading states', 'Error handling'],
+        starterCode: `// API Store`,
+        hints: ['JSONPlaceholder para testar'],
+        solution: `// Dashboard completo`,
+      },
+    },
+    {
+      id: 'pinia-getters-composition',
+      title: 'Pinia - Getters e Composição',
+      description: 'Getters complexos e composing stores',
+      content: [
+        {
+          id: '7-getters',
+          type: 'text',
+          content: `<h2>Getters Avançados</h2><p>Computed properties com lógica complexa:</p>`,
+        },
+        {
+          id: '7-complex',
+          type: 'code',
+          content: `export const useProductsStore = defineStore('products', () => {
+  const products = ref([])
+  const filters = ref({ category: '', minPrice: 0 })
+
+  // Getter com múltiplos filtros
+  const filteredProducts = computed(() => {
+    return products.value.filter(p => {
+      const matchCategory = !filters.value.category ||
+        p.category === filters.value.category
+      const matchPrice = p.price >= filters.value.minPrice
+      return matchCategory && matchPrice
+    })
+  })
+
+  // Getter que depende de outro
+  const cheapProducts = computed(() => {
+    return filteredProducts.value.filter(p => p.price < 50)
+  })
+
+  return { products, filters, filteredProducts, cheapProducts }
+})`,
+        },
+        {
+          id: '7-composing',
+          type: 'example',
+          content: `// Composing Stores: usar uma store dentro de outra
+export const useCartStore = defineStore('cart', () => {
+  const items = ref([])
+
+  // Usa ProductsStore
+  const productsStore = useProductsStore()
+
+  const cartTotal = computed(() => {
+    return items.value.reduce((sum, item) => {
+      const product = productsStore.products.find(p => p.id === item.id)
+      return sum + (product?.price || 0) * item.quantity
+    }, 0)
+  })
+
+  return { items, cartTotal }
+})`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-getter-1',
+          title: 'Filter Getter',
+          description: 'Computed que filtra por status',
+          initialCode: `const filtered = computed(() => {})`,
+          solution: `const filtered = computed(() => items.value.filter(i => i.status === 'active'))`,
+          hints: ['Use filter()'],
+          validation: { type: 'output', expected: 'filter' },
+        },
+        {
+          id: 'ex-getter-2',
+          title: 'Computed Chain',
+          description: 'Getter que usa outro getter',
+          initialCode: `const sorted = computed(() => {})`,
+          solution: `const sorted = computed(() => [...filtered.value].sort((a, b) => a.date - b.date))`,
+          hints: ['Acesse .value de outro computed'],
+          validation: { type: 'output', expected: 'value' },
+        },
+        {
+          id: 'ex-getter-3',
+          title: 'Compose Stores',
+          description: 'Use outra store dentro',
+          initialCode: `const otherStore = use...Store()`,
+          solution: `const userStore = useUserStore(); const userName = computed(() => userStore.currentUser.name)`,
+          hints: ['Chame a store no setup'],
+          validation: { type: 'output', expected: 'use' },
+        },
+      ],
+      project: {
+        id: 'ecommerce-stores',
+        title: 'E-commerce Multi-Store',
+        description: 'Loja com múltiplas stores',
+        objectives: ['ProductsStore', 'CartStore', 'UserStore', 'Stores compostas'],
+        starterCode: `// Multi-Store App`,
+        hints: ['Separe responsabilidades'],
+        solution: `// Sistema completo`,
+      },
+    },
+    {
+      id: 'composables-custom',
+      title: 'Composables Customizados',
+      description: 'useLocalStorage, useFetch, useDebounce',
+      content: [
+        {
+          id: '8-intro',
+          type: 'text',
+          content: `<h2>Composables</h2><p>Funções reutilizáveis com lógica reativa:</p>`,
+        },
+        {
+          id: '8-localstorage',
+          type: 'code',
+          content: `// composables/useLocalStorage.ts
+import { ref, watch } from 'vue'
+
+export function useLocalStorage<T>(key: string, defaultValue: T) {
+  const data = ref<T>(defaultValue)
+
+  // Carrega do localStorage
+  const stored = localStorage.getItem(key)
+  if (stored) {
+    try {
+      data.value = JSON.parse(stored)
+    } catch (e) {
+      console.error('Erro ao parsear localStorage:', e)
+    }
+  }
+
+  // Salva automaticamente quando mudar
+  watch(data, (newValue) => {
+    localStorage.setItem(key, JSON.stringify(newValue))
+  }, { deep: true })
+
+  return data
+}
+
+// Uso
+const preferences = useLocalStorage('prefs', { theme: 'dark' })`,
+        },
+        {
+          id: '8-fetch',
+          type: 'code',
+          content: `// composables/useFetch.ts
+export function useFetch<T>(url: string) {
+  const data = ref<T | null>(null)
+  const error = ref<Error | null>(null)
+  const loading = ref(false)
+
+  async function execute() {
+    loading.value = true
+    error.value = null
+
+    try {
+      const response = await fetch(url)
+      data.value = await response.json()
+    } catch (e) {
+      error.value = e as Error
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { data, error, loading, execute }
+}`,
+        },
+        {
+          id: '8-debounce',
+          type: 'example',
+          content: `// composables/useDebounce.ts
+import { ref, watch } from 'vue'
+
+export function useDebounce<T>(value: Ref<T>, delay = 300) {
+  const debouncedValue = ref(value.value) as Ref<T>
+  let timeout: ReturnType<typeof setTimeout>
+
+  watch(value, (newValue) => {
+    clearTimeout(timeout)
+    timeout = setTimeout(() => {
+      debouncedValue.value = newValue
+    }, delay)
+  })
+
+  return debouncedValue
+}
+
+// Uso em busca
+const searchTerm = ref('')
+const debouncedSearch = useDebounce(searchTerm, 500)
+
+watch(debouncedSearch, (term) => {
+  // Busca na API apenas após 500ms sem digitar
+  searchAPI(term)
+})`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-comp-1',
+          title: 'useLocalStorage',
+          description: 'Implemente useLocalStorage básico',
+          initialCode: `export function useLocalStorage(key, initial) {}`,
+          solution: `export function useLocalStorage(key, initial) { const data = ref(initial); watch(data, v => localStorage.setItem(key, JSON.stringify(v))); return data }`,
+          hints: ['ref + watch + localStorage'],
+          validation: { type: 'output', expected: 'watch' },
+        },
+        {
+          id: 'ex-comp-2',
+          title: 'useFetch',
+          description: 'Crie composable de fetch',
+          initialCode: `export function useFetch(url) {}`,
+          solution: `export function useFetch(url) { const data = ref(null); const load = async () => { data.value = await fetch(url).then(r => r.json()) }; return { data, load } }`,
+          hints: ['Retorne data e função load'],
+          validation: { type: 'output', expected: 'async' },
+        },
+        {
+          id: 'ex-comp-3',
+          title: 'useDebounce',
+          description: 'Implemente debounce simples',
+          initialCode: `export function useDebounce(value, delay) {}`,
+          solution: `export function useDebounce(value, delay) { const debounced = ref(value.value); watch(value, v => setTimeout(() => debounced.value = v, delay)); return debounced }`,
+          hints: ['setTimeout dentro de watch'],
+          validation: { type: 'output', expected: 'setTimeout' },
+        },
+      ],
+      project: {
+        id: 'search-app',
+        title: 'App de Busca',
+        description: 'Busca com debounce e localStorage',
+        objectives: [
+          'useDebounce para busca',
+          'useLocalStorage para histórico',
+          'useFetch para API',
+        ],
+        starterCode: `// Search App`,
+        hints: ['Combine os 3 composables'],
+        solution: `// App completo`,
+      },
+    },
+    {
+      id: 'projeto-final',
+      title: 'Projeto Final Integrado',
+      description: 'Combine tudo que aprendeu',
+      content: [
+        {
+          id: '9-intro',
+          type: 'text',
+          content: `<h2>Dashboard Completo</h2><p>Vamos construir um dashboard que integra tudo:</p>`,
+        },
+        {
+          id: '9-estrutura',
+          type: 'code',
+          content: `// Estrutura do Projeto
 src/
 ├── components/
 │   ├── layout/
@@ -106,22 +826,148 @@ src/
 ├── stores/
 │   ├── authStore.ts
 │   └── dataStore.ts
+├── composables/
+│   ├── useFetch.ts
+│   └── useLocalStorage.ts
 ├── router/
-└── types/` }
-            ],
-            exercises: [
-                { id: 'ex-eco-3', title: 'Integrar Tudo', description: 'Planeje a estrutura do dashboard', initialCode: `// Liste os componentes necessários`, solution: `// Sidebar, Header, Cards, Charts, UserTable`, hints: ['Pense em componentes reutilizáveis'], validation: { type: 'output', expected: 'component' } }
-            ],
-            project: { id: 'dashboard-completo', title: 'Dashboard Completo', description: 'Aplicação full com Vue 3 + TS', objectives: ['Layout com sidebar', 'Múltiplas páginas', 'Estado global', 'Componentes reutilizáveis'], starterCode: `// Dashboard Vue 3 + TypeScript`, hints: ['Comece pelo layout'], solution: `// Projeto completo integrado` }
-        }
+└── types/`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-final-1',
+          title: 'Planejar Estrutura',
+          description: 'Liste componentes necessários',
+          initialCode: `// Componentes do projeto`,
+          solution: `// Sidebar, Header, Cards, Charts, UserTable, Modal`,
+          hints: ['Pense em reutilizáveis'],
+          validation: { type: 'output', expected: 'component' },
+        },
+        {
+          id: 'ex-final-2',
+          title: 'Rotas',
+          description: 'Configure rotas do dashboard',
+          initialCode: `const routes = []`,
+          solution: `const routes = [{ path: '/dashboard', component: Dashboard, children: [{ path: 'users', component: Users }] }]`,
+          hints: ['Rotas aninhadas para dashboard'],
+          validation: { type: 'output', expected: 'children' },
+        },
+        {
+          id: 'ex-final-3',
+          title: 'Store Principal',
+          description: 'Crie store de dados',
+          initialCode: `export const useDataStore = defineStore('data', () => {})`,
+          solution: `export const useDataStore = defineStore('data', () => { const items = ref([]); async function load() { items.value = await fetchAPI() }; return { items, load } })`,
+          hints: ['Async action para fetch'],
+          validation: { type: 'output', expected: 'async' },
+        },
+      ],
+      project: {
+        id: 'dashboard-completo',
+        title: 'Dashboard Completo',
+        description: 'Aplicação full com Vue 3 + TS',
+        objectives: [
+          'Layout com sidebar',
+          'Múltiplas páginas com router',
+          'Estado global com Pinia',
+          'Composables customizados',
+        ],
+        starterCode: `// Dashboard Vue 3 + TypeScript + Router + Pinia`,
+        hints: ['Comece pelo layout e rotas'],
+        solution: `// Projeto completo integrado`,
+      },
+    },
+  ],
+  quiz: {
+    id: 'quiz-ecosystem',
+    title: 'Quiz: Ecossistema Vue',
+    passingScore: 70,
+    questions: [
+      {
+        id: 'q1',
+        question: 'Qual hook usamos para acessar parâmetros de rota?',
+        options: ['useParams()', 'useRoute()', 'this.$route', 'getRoute()'],
+        correctAnswer: 1,
+        explanation:
+          'useRoute() do vue-router retorna o objeto da rota atual com params, query, etc.',
+      },
+      {
+        id: 'q2',
+        question: 'Para criar uma store Pinia usamos:',
+        options: ['createStore()', 'defineStore()', 'useStore()', 'newStore()'],
+        correctAnswer: 1,
+        explanation: 'defineStore() é a função do Pinia para criar stores.',
+      },
+      {
+        id: 'q3',
+        question: 'Lazy loading de rotas usa:',
+        options: ['require()', 'import()', 'loadRoute()', 'asyncComponent()'],
+        correctAnswer: 1,
+        explanation: 'import() dinâmico carrega componentes sob demanda.',
+      },
+      {
+        id: 'q4',
+        question: 'Navigation guards globais são registrados com:',
+        options: ['router.guard()', 'router.beforeEach()', 'router.navigate()', 'router.protect()'],
+        correctAnswer: 1,
+        explanation: 'router.beforeEach() intercepta todas as navegações.',
+      },
+      {
+        id: 'q5',
+        question: 'Para prevenir navegação em guard retornamos:',
+        options: ['null', 'undefined', 'false', 'stop'],
+        correctAnswer: 2,
+        explanation: 'Retornar false cancela a navegação.',
+      },
+      {
+        id: 'q6',
+        question: 'Actions assíncronas em Pinia usam:',
+        options: ['callback', 'promise', 'async/await', 'observable'],
+        correctAnswer: 2,
+        explanation: 'async/await é a sintaxe moderna para operações assíncronas.',
+      },
+      {
+        id: 'q7',
+        question: 'Composables sempre começam com:',
+        options: ['get', 'use', 'with', 'make'],
+        correctAnswer: 1,
+        explanation: 'Convenção: composables começam com "use".',
+      },
+      {
+        id: 'q8',
+        question: 'Para compartilhar estado entre stores:',
+        options: ['useStore() dentro de outra', 'extend store', 'mixins', 'global state'],
+        correctAnswer: 0,
+        explanation: 'Você pode chamar useOtherStore() dentro de uma store.',
+      },
+      {
+        id: 'q9',
+        question: 'Router-link renderiza:',
+        options: ['<div>', '<button>', '<a>', '<span>'],
+        correctAnswer: 2,
+        explanation: 'router-link renderiza um elemento <a> com navegação SPA.',
+      },
+      {
+        id: 'q10',
+        question: 'Para rotas aninhadas usamos:',
+        options: ['nested: []', 'children: []', 'routes: []', 'subroutes: []'],
+        correctAnswer: 1,
+        explanation: 'children é o array de rotas aninhadas.',
+      },
+      {
+        id: 'q11',
+        question: 'Meta de rota é acessada via:',
+        options: ['route.meta', 'route.data', 'route.info', 'route.custom'],
+        correctAnswer: 0,
+        explanation: 'route.meta contém metadados customizados da rota.',
+      },
+      {
+        id: 'q12',
+        question: 'Debounce é útil para:',
+        options: ['validação imediata', 'delay de execução', 'cache de dados', 'routing'],
+        correctAnswer: 1,
+        explanation: 'Debounce atrasa execução até parar de receber inputs.',
+      },
     ],
-    quiz: {
-        id: 'quiz-ecosystem',
-        title: 'Quiz: Ecossistema Vue',
-        passingScore: 70,
-        questions: [
-            { id: 'q1', question: 'Qual hook usamos para acessar parâmetros de rota?', options: ['useParams()', 'useRoute()', 'this.$route', 'getRoute()'], correctAnswer: 1, explanation: 'useRoute() do vue-router retorna o objeto da rota atual com params, query, etc.' },
-            { id: 'q2', question: 'Para criar uma store Pinia usamos:', options: ['createStore()', 'defineStore()', 'useStore()', 'newStore()'], correctAnswer: 1, explanation: 'defineStore() é a função do Pinia para criar stores.' }
-        ]
-    }
+  },
 }

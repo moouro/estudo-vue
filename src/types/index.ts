@@ -62,6 +62,10 @@ export interface UserProgress {
   modules: Record<string, ModuleProgress>
   /** Data de início dos estudos */
   startedAt: string
+  /** Conquistas desbloqueadas */
+  achievements: UnlockedAchievement[]
+  /** Estatísticas detalhadas */
+  stats: UserStats
 }
 
 /**
@@ -267,3 +271,54 @@ export interface CodeExecutionResult {
   executionTime: number
 }
 
+// ============================================
+// TIPOS DE CONQUISTAS (ACHIEVEMENTS)
+// ============================================
+
+/**
+ * Categorias de conquistas
+ */
+export type AchievementCategory = 'progress' | 'mastery' | 'consistency' | 'completion'
+
+/**
+ * Definição de uma conquista
+ */
+export interface AchievementDefinition {
+  id: string
+  title: string
+  description: string
+  icon: string
+  category: AchievementCategory
+  /** Pontos atribuídos por desbloquear */
+  points: number
+}
+
+/**
+ * Conquista desbloqueada pelo usuário
+ */
+export interface UnlockedAchievement {
+  achievementId: string
+  unlockedAt: string
+}
+
+/**
+ * Estatísticas detalhadas do usuário
+ */
+export interface UserStats {
+  /** Total de exercícios completados */
+  totalExercisesCompleted: number
+  /** Total de quizzes passados */
+  totalQuizzesPassed: number
+  /** Total de projetos completados */
+  totalProjectsCompleted: number
+  /** Total de seções completadas */
+  totalSectionsCompleted: number
+  /** Tempo total de estudo (em minutos) */
+  totalStudyTime: number
+  /** Melhor pontuação em quiz */
+  bestQuizScore: number
+  /** Sequência de dias estudando */
+  currentStreak: number
+  /** Última data de acesso */
+  lastAccessDate: string
+}

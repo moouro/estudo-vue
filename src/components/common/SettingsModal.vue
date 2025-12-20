@@ -13,6 +13,9 @@ const emit = defineEmits<{
 
 const progressStore = useProgressStore()
 const showConfirmReset = ref(false)
+const showImportConfirm = ref(false)
+const importData = ref('')
+const importError = ref('')
 
 const resetProgress = () => {
   progressStore.resetProgress()
@@ -20,8 +23,53 @@ const resetProgress = () => {
   emit('close')
 }
 
+const exportProgress = () => {
+  const data = progressStore.exportProgress()
+
+  // Cria um arquivo para download
+  const blob = new Blob([data], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `vue-learning-progress-${new Date().toISOString().split('T')[0]}.json`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+const handleImportFile = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    importData.value = e.target?.result as string
+    showImportConfirm.value = true
+  }
+  reader.readAsText(file)
+}
+
+const confirmImport = () => {
+  const success = progressStore.importProgress(importData.value)
+
+  if (success) {
+    showImportConfirm.value = false
+    importData.value = ''
+    importError.value = ''
+    alert('✅ Progresso importado com sucesso!')
+    emit('close')
+  } else {
+    importError.value = 'Arquivo inválido. Verifique se é um arquivo de progresso válido.'
+  }
+}
+
 const closeModal = () => {
   showConfirmReset.value = false
+  showImportConfirm.value = false
+  importError.value = ''
   emit('close')
 }
 </script>
@@ -32,7 +80,7 @@ const closeModal = () => {
       <div class="modal-content">
         <div class="modal-header">
           <h2>⚙️ Configurações</h2>
-          <button class="close-btn" @click="closeModal">
+          <button class="close-btn" aria-label="Fechar" @click="closeModal">
             ✕
           </button>
         </div>
@@ -43,10 +91,63 @@ const closeModal = () => {
             <p class="progress-info">
               Progresso total: <strong>{{ progressStore.overallProgress }}%</strong>
             </p>
+            <p class="progress-info">
+              Conquistas: <strong>{{ progressStore.totalAchievements }}</strong>
+            </p>
+            <p class="progress-info">
+              Pontos: <strong>{{ progressStore.totalPoints }}</strong>
+            </p>
+          </section>
+
+          <section class="settings-section">
+            <h3>💾 Backup</h3>
+            <p class="text-muted">
+              Exporte seu progresso para um arquivo ou importe de um backup anterior.
+            </p>
+
+            <div class="button-group">
+              <button class="btn btn-primary" @click="exportProgress">
+                📥 Exportar Progresso
+              </button>
+
+              <label class="btn btn-secondary">
+                📤 Importar Progresso
+                <input
+                  type="file"
+                  accept=".json"
+                  style="display: none;"
+                  @change="handleImportFile"
+                >
+              </label>
+            </div>
+
+            <div v-if="showImportConfirm" class="confirm-import">
+              <p class="warning-text">
+                ⚠️ Importar irá sobrescrever todo o seu progresso atual!
+              </p>
+              <p v-if="importError" class="error-text">
+                {{ importError }}
+              </p>
+              <div class="confirm-buttons">
+                <button class="btn btn-secondary" @click="showImportConfirm = false">
+                  Cancelar
+                </button>
+                <button class="btn btn-primary" @click="confirmImport">
+                  Confirmar Importação
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <h3>🗑️ Resetar</h3>
+            <p class="text-muted">
+              Apaga todo o progresso e recomeça do zero.
+            </p>
 
             <div v-if="!showConfirmReset">
-              <button class="btn btn-secondary" @click="showConfirmReset = true">
-                🗑️ Resetar Progresso
+              <button class="btn btn-danger" @click="showConfirmReset = true">
+                Resetar Progresso
               </button>
             </div>
 
@@ -67,7 +168,7 @@ const closeModal = () => {
 
           <section class="settings-section">
             <h3>ℹ️ Sobre</h3>
-            <p>Vue Learning Platform v1.0</p>
+            <p>Vue Learning Platform v2.0</p>
             <p class="text-muted">
               Plataforma de ensino interativa para JavaScript, TypeScript e Vue 3.
             </p>
@@ -77,6 +178,8 @@ const closeModal = () => {
             <h3>⌨️ Atalhos</h3>
             <ul class="shortcuts-list">
               <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd> - Executar código</li>
+              <li><kbd>←</kbd> / <kbd>→</kbd> - Navegar entre seções</li>
+              <li><kbd>Esc</kbd> - Fechar modais</li>
               <li><kbd>Tab</kbd> - Indentar código</li>
             </ul>
           </section>

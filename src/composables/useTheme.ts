@@ -30,7 +30,7 @@
  * ```
  */
 
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import type { Theme } from '@/types'
 import { STORAGE_KEYS } from '@/config'
 
@@ -41,6 +41,7 @@ import { STORAGE_KEYS } from '@/config'
  * entre todas as instâncias do composable (Singleton Pattern)
  */
 const theme = ref<Theme>('dark')
+const isTransitioning = ref(false)
 
 /**
  * Composable para gerenciamento de tema claro/escuro
@@ -92,12 +93,16 @@ export function useTheme() {
   }
 
   /**
-   * Aplica o tema no documento HTML
+   * Aplica o tema no documento HTML com transição suave
    *
    * Adiciona uma classe no <html> para o CSS aplicar as cores certas
    */
   function applyTheme(currentTheme: Theme): void {
     const root = document.documentElement
+
+    // Ativa transição suave
+    isTransitioning.value = true
+    root.classList.add('theme-transitioning')
 
     // Remove classes antigas
     root.classList.remove('theme-dark', 'theme-light')
@@ -110,10 +115,16 @@ export function useTheme() {
     if (metaThemeColor) {
       metaThemeColor.setAttribute('content', currentTheme === 'dark' ? '#0f0f1a' : '#ffffff')
     }
+
+    // Remove classe de transição após completar
+    setTimeout(() => {
+      root.classList.remove('theme-transitioning')
+      isTransitioning.value = false
+    }, 300)
   }
 
   /**
-   * Carrega tema salvo do localStorage
+   * Carrega tema salvo do localStorage ou detecta preferência do sistema
    */
   function loadSavedTheme(): void {
     try {
@@ -129,6 +140,29 @@ export function useTheme() {
     } catch {
       // Se localStorage não disponível, usa dark como padrão
       theme.value = 'dark'
+    }
+  }
+
+  /**
+   * Listener para mudanças na preferência do sistema
+   */
+  function setupSystemThemeListener(): () => void {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+    const handleChange = (e: MediaQueryListEvent) => {
+      // Só atualiza se não houver preferência salva
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME)
+      if (!saved) {
+        theme.value = e.matches ? 'dark' : 'light'
+      }
+    }
+
+    // Adiciona listener
+    mediaQuery.addEventListener('change', handleChange)
+
+    // Retorna função para limpar
+    return () => {
+      mediaQuery.removeEventListener('change', handleChange)
     }
   }
 
@@ -159,9 +193,21 @@ export function useTheme() {
    *
    * Carrega o tema salvo assim que o composable é usado.
    */
+  let cleanupListener: (() => void) | null = null
+
   onMounted(() => {
     loadSavedTheme()
     applyTheme(theme.value)
+    cleanupListener = setupSystemThemeListener()
+  })
+
+  /**
+   * onUnmounted: Limpa listeners quando o componente é desmontado
+   */
+  onUnmounted(() => {
+    if (cleanupListener) {
+      cleanupListener()
+    }
   })
 
   // ============================================
@@ -180,6 +226,7 @@ export function useTheme() {
     isDark,
     themeIcon,
     themeLabel,
+    isTransitioning,
 
     // Funções
     toggleTheme,
