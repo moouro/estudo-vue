@@ -4,7 +4,7 @@ export const vueBasicsModule: Module = {
   id: 'vue-basics',
   title: 'Vue 3 Fundamentos',
   description: 'Aprenda o framework progressivo para construir interfaces',
-  icon: '💚',
+  icon: 'layers',
   sections: [
     // SEÇÃO 1: COMPOSITION API
     {
@@ -18,10 +18,10 @@ export const vueBasicsModule: Module = {
           content: `<h2>Composition API</h2>
 <p>A <strong>Composition API</strong> é a forma moderna de organizar código Vue 3. Ela oferece:</p>
 <ul>
-  <li>✅ Melhor reutilização de lógica</li>
-  <li>✅ TypeScript nativo</li>
-  <li>✅ Código mais organizado e legível</li>
-  <li>✅ Performance otimizada</li>
+  <li>Melhor reutilização de lógica</li>
+  <li>TypeScript nativo</li>
+  <li>Código mais organizado e legível</li>
+  <li>Performance otimizada</li>
 </ul>
 <p>Ao invés da Options API (data, methods, computed), usamos <code>script setup</code> com imports diretos.</p>`,
         },
@@ -68,7 +68,7 @@ function mudarMensagem() {
           type: 'example',
           content: `import { ref, reactive } from 'vue'
 
-// ✅ ref - para primitivos
+// Correto: ref - para primitivos
 const nome = ref("Ana")
 const idade = ref(25)
 const ativo = ref(true)
@@ -77,7 +77,7 @@ const ativo = ref(true)
 console.log(nome.value) // "Ana"
 nome.value = "Maria"
 
-// ✅ reactive - para objetos
+// Correto: reactive - para objetos
 const usuario = reactive({
   nome: "João",
   idade: 25,
@@ -91,9 +91,9 @@ console.log(usuario.nome) // "João"
 usuario.idade = 26
 usuario.endereco.cidade = "Rio"
 
-// ❌ Não use reactive para primitivos
+// Evite: não use reactive para primitivos
 const count = reactive(0) // ERRADO!
-const count = ref(0) // ✅ CORRETO`,
+const count = ref(0) // Correto`,
         },
         {
           id: '1-tip',
@@ -520,11 +520,11 @@ onUnmounted(() => {
 <ol>
   <li><code>setup()</code> - código do script setup</li>
   <li><code>onBeforeMount()</code> - antes de adicionar à DOM</li>
-  <li><code>onMounted()</code> ⭐ - após adicionar à DOM</li>
+  <li><code>onMounted()</code> (mais usado) - após adicionar à DOM</li>
   <li><code>onBeforeUpdate()</code> - antes de atualizar</li>
   <li><code>onUpdated()</code> - após atualizar</li>
   <li><code>onBeforeUnmount()</code> - antes de remover</li>
-  <li><code>onUnmounted()</code> ⭐ - após remover</li>
+  <li><code>onUnmounted()</code> (mais usado) - após remover</li>
 </ol>`,
         },
         {
@@ -582,7 +582,7 @@ let intervalId: number | null = null
 
 <template>
   <div>
-    <h1>⏱️ Cronômetro</h1>
+    <h1>Cronômetro</h1>
     <h2>{{ /* tempo formatado */ }}</h2>
     <button>Start</button>
     <button>Pause</button>
@@ -634,7 +634,7 @@ onUnmounted(() => {
 
 <template>
   <div>
-    <h1>⏱️ Cronômetro</h1>
+    <h1>Cronômetro</h1>
     <h2>{{ tempoFormatado }}</h2>
     <button @click="iniciar" :disabled="rodando">Start</button>
     <button @click="pausar" :disabled="!rodando">Pause</button>
@@ -917,7 +917,7 @@ const emit = defineEmits<{
       @change="emit('completar', id)"
     />
     <span>{{ texto }}</span>
-    <button @click="emit('deletar', id)">❌</button>
+    <button @click="emit('deletar', id)">Excluir</button>
   </div>
 </template>
 
@@ -959,7 +959,7 @@ function deletarTodo(id: number) {
 
 <template>
   <div>
-    <h1>📝 Todo List</h1>
+    <h1>Todo List</h1>
     <input 
       v-model="novoTodo" 
       @keyup.enter="adicionarTodo"
@@ -1021,13 +1021,13 @@ const idade = ref(20)
 
   <!-- v-else-if: múltiplas condições -->
   <div v-if="papel === 'admin'">
-    🔑 Painel Admin
+    Painel Admin
   </div>
   <div v-else-if="papel === 'user'">
-    👤 Área do Usuário
+    Área do Usuário
   </div>
   <div v-else>
-    👋 Visitante
+    Visitante
   </div>
 
   <!-- v-show: apenas oculta (display: none) -->
@@ -1287,7 +1287,7 @@ const ordem = ref<'asc' | 'desc'>('asc')
 
 <template>
   <div>
-    <h1>🛒 Produtos</h1>
+    <h1>Produtos</h1>
     
     <!-- Filtros aqui -->
     
@@ -1347,7 +1347,7 @@ const produtosFiltrados = computed(() => {
 
 <template>
   <div>
-    <h1>🛒 Produtos</h1>
+    <h1>Produtos</h1>
     
     <div class="filtros">
       <input v-model="busca" placeholder="Buscar produto..." />

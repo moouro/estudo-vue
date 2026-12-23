@@ -18,6 +18,7 @@
  */
 
 import { ref, readonly, type DeepReadonly, type Ref } from 'vue'
+import type { IconName } from '@/types'
 
 /**
  * Tipos de toast disponíveis
@@ -47,11 +48,11 @@ const DEFAULT_DURATIONS: Record<ToastType, number> = {
 /**
  * Ícones por tipo de toast
  */
-export const TOAST_ICONS: Record<ToastType, string> = {
-  success: '✅',
-  error: '❌',
-  warning: '⚠️',
-  info: 'ℹ️',
+export const TOAST_ICONS: Record<ToastType, IconName> = {
+  success: 'check',
+  error: 'x',
+  warning: 'alert',
+  info: 'info',
 }
 
 // ============================================

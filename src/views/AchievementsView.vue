@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useProgressStore } from '@/stores/progressStore'
 import { ACHIEVEMENTS } from '@/config/achievements'
 import AchievementBadge from '@/components/common/AchievementBadge.vue'
+import AppIcon from '@/components/common/AppIcon.vue'
 import type { AchievementCategory } from '@/types'
 
 const progressStore = useProgressStore()
@@ -50,7 +51,10 @@ function getUnlockedAt(achievementId: string): string | undefined {
 <template>
   <div class="achievements-view animate-fade-in">
     <header class="achievements-header">
-      <h1>🏆 Conquistas</h1>
+      <h1 class="achievements-title">
+        <AppIcon name="trophy" :size="26" />
+        <span>Conquistas</span>
+      </h1>
       <p class="subtitle">
         Desbloqueie conquistas completando módulos, exercícios e desafios!
       </p>
@@ -58,7 +62,7 @@ function getUnlockedAt(achievementId: string): string | undefined {
 
     <section class="stats-section">
       <div class="stat-card">
-        <span class="stat-icon">🎯</span>
+        <span class="stat-icon"><AppIcon name="target" :size="24" /></span>
         <div>
           <div class="stat-value">{{ stats.unlocked }}/{{ stats.total }}</div>
           <div class="stat-label">Desbloqueadas</div>
@@ -66,7 +70,7 @@ function getUnlockedAt(achievementId: string): string | undefined {
       </div>
 
       <div class="stat-card">
-        <span class="stat-icon">⭐</span>
+        <span class="stat-icon"><AppIcon name="star" :size="24" /></span>
         <div>
           <div class="stat-value">{{ stats.points }}</div>
           <div class="stat-label">Pontos</div>
@@ -74,7 +78,7 @@ function getUnlockedAt(achievementId: string): string | undefined {
       </div>
 
       <div class="stat-card">
-        <span class="stat-icon">📊</span>
+        <span class="stat-icon"><AppIcon name="bar-chart" :size="24" /></span>
         <div>
           <div class="stat-value">{{ stats.percentage }}%</div>
           <div class="stat-label">Progresso</div>
@@ -126,6 +130,10 @@ function getUnlockedAt(achievementId: string): string | undefined {
 }
 
 .achievements-header h1 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
   font-size: var(--font-size-3xl);
   margin-bottom: var(--spacing-sm);
 }
@@ -153,7 +161,10 @@ function getUnlockedAt(achievementId: string): string | undefined {
 }
 
 .stat-icon {
-  font-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
 }
 
 .stat-value {

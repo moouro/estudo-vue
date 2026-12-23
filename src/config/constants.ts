@@ -88,15 +88,15 @@ export const LAYOUT_CONFIG = {
  */
 export const MESSAGES = {
   success: {
-    exerciseComplete: '🎉 Exercício concluído com sucesso!',
-    quizPassed: '🎉 Parabéns! Você passou no quiz!',
-    sectionComplete: '✅ Seção concluída!',
-    codeSaved: '💾 Código salvo!',
+    exerciseComplete: 'Exercício concluído com sucesso!',
+    quizPassed: 'Parabéns! Você passou no quiz!',
+    sectionComplete: 'Seção concluída!',
+    codeSaved: 'Código salvo!',
   },
   error: {
-    codeExecution: '❌ Erro ao executar o código',
-    timeout: '⏱️ Tempo de execução excedido',
-    notFound: '🔍 Não encontrado',
+    codeExecution: 'Erro ao executar o código',
+    timeout: 'Tempo de execução excedido',
+    notFound: 'Não encontrado',
   },
   info: {
     loading: 'Carregando...',

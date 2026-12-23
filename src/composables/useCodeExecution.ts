@@ -96,13 +96,13 @@ export function useCodeExecution() {
         logs.push(formatArgs(...args))
       },
       error: (...args: unknown[]) => {
-        logs.push('❌ ' + formatArgs(...args))
+        logs.push('Erro: ' + formatArgs(...args))
       },
       warn: (...args: unknown[]) => {
-        logs.push('⚠️ ' + formatArgs(...args))
+        logs.push('Aviso: ' + formatArgs(...args))
       },
       info: (...args: unknown[]) => {
-        logs.push('ℹ️ ' + formatArgs(...args))
+        logs.push('Info: ' + formatArgs(...args))
       },
       clear: () => {
         logs.length = 0
@@ -166,7 +166,7 @@ export function useCodeExecution() {
       // Cria sandbox com funções permitidas
       const sandbox = {
         console: mockConsole,
-        alert: (msg: string) => logs.push('🔔 Alert: ' + msg),
+        alert: (msg: string) => logs.push('Alert: ' + msg),
         prompt: () => 'input simulado',
         confirm: () => true,
         // Funções matemáticas seguras

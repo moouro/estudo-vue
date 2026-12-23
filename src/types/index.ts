@@ -24,6 +24,51 @@
 export type ModuleColor = 'vue'
 
 /**
+ * Nomes de ícones disponíveis em AppIcon.vue
+ */
+export type IconName =
+  | 'home'
+  | 'book'
+  | 'layers'
+  | 'compass'
+  | 'search'
+  | 'sun'
+  | 'moon'
+  | 'settings'
+  | 'arrow-right'
+  | 'arrow-left'
+  | 'check'
+  | 'check-circle'
+  | 'circle'
+  | 'play'
+  | 'code'
+  | 'folder'
+  | 'menu'
+  | 'x'
+  | 'download'
+  | 'upload'
+  | 'trash'
+  | 'keyboard'
+  | 'info'
+  | 'alert'
+  | 'external-link'
+  | 'rotate-ccw'
+  | 'eye'
+  | 'eye-off'
+  | 'chevron-right'
+  | 'trophy'
+  | 'target'
+  | 'star'
+  | 'bar-chart'
+  | 'lock'
+  | 'lightbulb'
+  | 'flame'
+  | 'award'
+  | 'zap'
+  | 'graduation-cap'
+  | 'flag'
+
+/**
  * Configuração de um módulo para exibição na UI
  * Usado na sidebar e home para mostrar cards de módulos
  */
@@ -34,8 +79,8 @@ export interface ModuleConfig {
   title: string
   /** Descrição curta do módulo */
   description: string
-  /** Emoji do módulo */
-  icon: string
+  /** Ícone SVG do módulo */
+  icon: IconName
   /** Cor do tema (para gradientes) */
   color: ModuleColor
   /** Lista de tópicos abordados */
@@ -109,7 +154,7 @@ export interface Module {
   id: string
   title: string
   description: string
-  icon: string
+  icon: IconName
   sections: Section[]
   quiz: Quiz
 }
@@ -289,7 +334,7 @@ export interface AchievementDefinition {
   id: string
   title: string
   description: string
-  icon: string
+  icon: IconName
   category: AchievementCategory
   /** Pontos atribuídos por desbloquear */
   points: number

@@ -1,8 +1,7 @@
 /**
  * Definições de Conquistas (Achievements)
  *
- * Sistema de gamificação para motivar o aprendizado.
- * Cada conquista tem condições específicas para ser desbloqueada.
+ * Cada conquista referencia um ícone único do conjunto AppIcon.
  */
 import type { AchievementDefinition } from '@/types'
 
@@ -14,7 +13,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'primeiro-passo',
     title: 'Primeiro Passo',
     description: 'Complete sua primeira seção',
-    icon: '👣',
+    icon: 'flag',
     category: 'progress',
     points: 10,
   },
@@ -22,7 +21,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'maratonista',
     title: 'Maratonista',
     description: 'Complete um módulo inteiro',
-    icon: '🏃',
+    icon: 'award',
     category: 'completion',
     points: 50,
   },
@@ -30,7 +29,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'perfeccionista',
     title: 'Perfeccionista',
     description: 'Consiga 100% em um quiz',
-    icon: '💯',
+    icon: 'star',
     category: 'mastery',
     points: 30,
   },
@@ -38,7 +37,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'dedicado',
     title: 'Dedicado',
     description: 'Complete todos os exercícios de uma seção',
-    icon: '💪',
+    icon: 'target',
     category: 'consistency',
     points: 20,
   },
@@ -46,7 +45,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'expert',
     title: 'Expert Vue',
     description: 'Complete todos os módulos Vue',
-    icon: '🎓',
+    icon: 'graduation-cap',
     category: 'completion',
     points: 100,
   },
@@ -54,7 +53,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'vue-iniciante',
     title: 'Vue Iniciante',
     description: 'Complete o módulo de Vue Basics',
-    icon: '⚡',
+    icon: 'layers',
     category: 'progress',
     points: 25,
   },
@@ -62,7 +61,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'vue-avancado',
     title: 'Vue Avançado',
     description: 'Complete o módulo de Ecossistema Vue',
-    icon: '🌐',
+    icon: 'compass',
     category: 'progress',
     points: 25,
   },
@@ -70,7 +69,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'quiz-master',
     title: 'Quiz Master',
     description: 'Passe em todos os quizzes',
-    icon: '🧠',
+    icon: 'check-circle',
     category: 'mastery',
     points: 40,
   },
@@ -78,7 +77,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'rapido-aprendiz',
     title: 'Rápido Aprendiz',
     description: 'Complete 5 exercícios sem erros',
-    icon: '⚡',
+    icon: 'zap',
     category: 'mastery',
     points: 15,
   },
@@ -86,7 +85,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'persistente',
     title: 'Persistente',
     description: 'Estude por 3 dias consecutivos',
-    icon: '🔥',
+    icon: 'flame',
     category: 'consistency',
     points: 20,
   },

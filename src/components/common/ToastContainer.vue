@@ -20,6 +20,7 @@
  * // showSuccess('Operação realizada!')
  */
 import { useToast, TOAST_ICONS } from '@/composables'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 // Usa o composable para acessar os toasts
 const { toasts, removeToast } = useToast()
@@ -47,14 +48,17 @@ const { toasts, removeToast } = useToast()
           :class="[`toast-${toast.type}`]"
           role="alert"
         >
-          <span class="toast-icon">{{ TOAST_ICONS[toast.type] }}</span>
+          <span class="toast-icon">
+            <AppIcon :name="TOAST_ICONS[toast.type]" :size="18" />
+          </span>
           <span class="toast-message">{{ toast.message }}</span>
           <button
+            type="button"
             class="toast-close"
             aria-label="Fechar notificação"
             @click="removeToast(toast.id)"
           >
-            ×
+            <AppIcon name="x" :size="16" />
           </button>
         </div>
       </TransitionGroup>

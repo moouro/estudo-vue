@@ -4,7 +4,7 @@ export const vueEcosystemModule: Module = {
   id: 'vue-ecosystem',
   title: 'Ecossistema Vue',
   description: 'Explore as ferramentas que completam o Vue.js',
-  icon: '🌐',
+  icon: 'compass',
   sections: [
     {
       id: 'vue-router-basics',
@@ -200,7 +200,7 @@ const routes = [
     meta: {
       requiresAuth: true,
       title: 'Dashboard',
-      icon: '📊'
+      icon: 'bar-chart'
     }
   },
   {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AchievementDefinition } from '@/types'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 interface Props {
   achievement: AchievementDefinition
@@ -26,7 +27,7 @@ const categoryColor = categoryColors[props.achievement.category]
     :style="{ '--category-color': categoryColor }"
   >
     <div class="badge-icon">
-      {{ unlocked ? achievement.icon : '🔒' }}
+      <AppIcon :name="unlocked ? achievement.icon : 'lock'" :size="28" />
     </div>
     <div class="badge-content">
       <h3 class="badge-title">{{ achievement.title }}</h3>

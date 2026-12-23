@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { modulesData } from '../content'
 import CodeEditor from '../components/editor/CodeEditor.vue'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,7 +39,7 @@ const goBackToModule = () => {
         ← Voltar ao Módulo
       </button>
       <div class="project-title-area">
-        <span class="project-icon">🚀</span>
+        <span class="project-icon"><AppIcon name="folder" :size="28" /></span>
         <div>
           <h1>{{ currentProject.title }}</h1>
           <p>{{ currentProject.description }}</p>
@@ -52,7 +53,7 @@ const goBackToModule = () => {
           <h3>Objetivos</h3>
           <ul class="objectives-list">
             <li v-for="objective in currentProject.objectives" :key="objective">
-              <span class="check-icon">☐</span>
+              <span class="check-icon"><AppIcon name="circle" :size="14" /></span>
               {{ objective }}
             </li>
           </ul>

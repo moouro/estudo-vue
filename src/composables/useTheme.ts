@@ -16,8 +16,6 @@ const isTransitioning = ref(false)
 export function useTheme() {
   const isDark = computed(() => theme.value === 'dark')
 
-  const themeIcon = computed(() => (isDark.value ? '🌙' : '☀️'))
-
   const themeLabel = computed(() =>
     isDark.value ? 'Mudar para tema claro' : 'Mudar para tema escuro'
   )
@@ -80,7 +78,6 @@ export function useTheme() {
   return {
     theme,
     isDark,
-    themeIcon,
     themeLabel,
     isTransitioning,
     toggleTheme,

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useProgressStore } from '../stores/progressStore'
 import { modulesData } from '../content'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -131,7 +132,10 @@ const goBackToModule = () => {
             :class="{ success: selectedAnswer === currentQuestion.correctAnswer, error: selectedAnswer !== currentQuestion.correctAnswer }"
           >
             <span class="feedback-icon">
-              {{ selectedAnswer === currentQuestion.correctAnswer ? '✓' : '✗' }}
+              <AppIcon
+                :name="selectedAnswer === currentQuestion.correctAnswer ? 'check' : 'x'"
+                :size="18"
+              />
             </span>
             <div>
               <strong>
@@ -165,7 +169,9 @@ const goBackToModule = () => {
     <!-- Resultado Final -->
     <div v-else class="quiz-result">
       <div class="result-card card" :class="{ passed, failed: !passed }">
-        <span class="result-icon">{{ passed ? '🎉' : '📚' }}</span>
+        <span class="result-icon">
+          <AppIcon :name="passed ? 'trophy' : 'book'" :size="36" />
+        </span>
         <h1>{{ passed ? 'Parabéns!' : 'Continue Praticando!' }}</h1>
         <p class="result-message">
           {{ passed

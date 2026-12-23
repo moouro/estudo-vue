@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { modulesData } from '@/content'
 import CodeEditor from '@/components/editor/CodeEditor.vue'
+import AppIcon from '@/components/common/AppIcon.vue'
 import type { Exercise } from '@/types'
 
 interface ExerciseWithContext extends Exercise {
@@ -92,7 +93,10 @@ function finishSession() {
 <template>
   <div class="practice-view animate-fade-in">
     <header class="practice-header">
-      <h1>💪 Modo de Prática</h1>
+      <h1 class="practice-title">
+        <AppIcon name="code" :size="26" />
+        <span>Modo de Prática</span>
+      </h1>
       <p class="subtitle">
         Exercícios aleatórios de todos os módulos para revisar seu conhecimento
       </p>
@@ -111,17 +115,18 @@ function finishSession() {
               :key="module.id"
               :value="module.id"
             >
-              {{ module.icon }} {{ module.title }}
+              {{ module.title }}
             </option>
           </select>
         </div>
 
         <p class="info-text">
-          📝 10 exercícios aleatórios serão selecionados
+          10 exercícios aleatórios serão selecionados
         </p>
 
         <button class="btn btn-primary btn-lg" @click="startPracticeSession">
-          Iniciar Prática 🚀
+          <AppIcon name="play" :size="16" />
+          <span>Iniciar Prática</span>
         </button>
       </div>
     </div>
@@ -133,7 +138,8 @@ function finishSession() {
             Exercício {{ currentExerciseIndex + 1 }}/{{ sessionExercises.length }}
           </span>
           <span class="score">
-            ✅ Pontuação: {{ score }}/{{ currentExerciseIndex + 1 }}
+            <AppIcon name="check" :size="15" />
+            <span>Pontuação: {{ score }}/{{ currentExerciseIndex + 1 }}</span>
           </span>
         </div>
 
@@ -153,7 +159,8 @@ function finishSession() {
           <p class="exercise-description">{{ currentExercise.description }}</p>
 
           <button class="btn btn-secondary btn-sm" @click="toggleSolution">
-            {{ showSolution ? '🙈 Esconder' : '👁️ Ver' }} Solução
+            <AppIcon :name="showSolution ? 'eye-off' : 'eye'" :size="15" />
+            <span>{{ showSolution ? 'Esconder' : 'Ver' }} Solução</span>
           </button>
         </div>
 
@@ -168,12 +175,18 @@ function finishSession() {
         </div>
 
         <div v-if="showSolution" class="solution-card card">
-          <h4>💡 Solução:</h4>
+          <h4 class="card-heading">
+            <AppIcon name="lightbulb" :size="16" />
+            <span>Solução:</span>
+          </h4>
           <pre><code>{{ currentExercise.solution }}</code></pre>
         </div>
 
         <div class="hints-card card">
-          <h4>💭 Dicas:</h4>
+          <h4 class="card-heading">
+            <AppIcon name="info" :size="16" />
+            <span>Dicas:</span>
+          </h4>
           <ul>
             <li v-for="(hint, index) in currentExercise.hints" :key="index">
               {{ hint }}
@@ -207,6 +220,10 @@ function finishSession() {
 }
 
 .practice-header h1 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
   font-size: var(--font-size-3xl);
   margin-bottom: var(--spacing-sm);
 }
@@ -274,7 +291,16 @@ function finishSession() {
 }
 
 .score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   color: var(--color-success);
+}
+
+.card-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
 }
 
 .exercise-header {

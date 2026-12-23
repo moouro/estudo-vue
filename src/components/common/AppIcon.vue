@@ -1,32 +1,7 @@
 <script setup lang="ts">
-export type IconName =
-  | 'home'
-  | 'book'
-  | 'layers'
-  | 'compass'
-  | 'search'
-  | 'sun'
-  | 'moon'
-  | 'settings'
-  | 'arrow-right'
-  | 'arrow-left'
-  | 'check'
-  | 'circle'
-  | 'play'
-  | 'code'
-  | 'folder'
-  | 'menu'
-  | 'x'
-  | 'download'
-  | 'upload'
-  | 'trash'
-  | 'keyboard'
-  | 'info'
-  | 'alert'
-  | 'external-link'
-  | 'rotate-ccw'
-  | 'eye'
-  | 'chevron-right'
+import type { IconName } from '@/types'
+
+export type { IconName }
 
 withDefaults(
   defineProps<{
@@ -116,6 +91,11 @@ withDefaults(
       <polyline points="20 6 9 17 4 12" />
     </template>
 
+    <template v-else-if="name === 'check-circle'">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="9 12 11 14 15 10" />
+    </template>
+
     <template v-else-if="name === 'circle'">
       <circle cx="12" cy="12" r="8" />
     </template>
@@ -201,8 +181,74 @@ withDefaults(
       <circle cx="12" cy="12" r="3" />
     </template>
 
+    <template v-else-if="name === 'eye-off'">
+      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19" />
+      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </template>
+
     <template v-else-if="name === 'chevron-right'">
       <polyline points="9 18 15 12 9 6" />
+    </template>
+
+    <template v-else-if="name === 'trophy'">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2z" />
+    </template>
+
+    <template v-else-if="name === 'target'">
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.5" />
+    </template>
+
+    <template v-else-if="name === 'star'">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </template>
+
+    <template v-else-if="name === 'bar-chart'">
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </template>
+
+    <template v-else-if="name === 'lock'">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </template>
+
+    <template v-else-if="name === 'lightbulb'">
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+      <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+    </template>
+
+    <template v-else-if="name === 'flame'">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+    </template>
+
+    <template v-else-if="name === 'award'">
+      <circle cx="12" cy="8" r="6" />
+      <path d="M15.47 12.89 17 22l-5-3-5 3 1.53-9.11" />
+    </template>
+
+    <template v-else-if="name === 'zap'">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </template>
+
+    <template v-else-if="name === 'graduation-cap'">
+      <path d="M22 10 12 5 2 10l10 5 10-5z" />
+      <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5" />
+    </template>
+
+    <template v-else-if="name === 'flag'">
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+      <line x1="4" y1="22" x2="4" y2="15" />
     </template>
   </svg>
 </template>
