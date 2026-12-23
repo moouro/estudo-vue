@@ -39,7 +39,7 @@ export const MODULES_CONFIG: ModuleConfig[] = [
     description: vueEcosystemModule.description,
     icon: 'compass',
     color: 'vue',
-    topics: ['Vue Router', 'Pinia', 'Composables', 'Testes'],
+    topics: ['Vue Router', 'Pinia', 'Composables', 'Testes', 'VueUse'],
     sectionsCount: vueEcosystemModule.sections.length,
     exercisesCount: vueEcosystemModule.sections.reduce(
       (sum, section) => sum + section.exercises.length,

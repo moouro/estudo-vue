@@ -1128,6 +1128,279 @@ describe('CadastroForm', () => {
       },
     },
     {
+      id: 'vueuse-na-pratica',
+      title: 'VueUse na prática',
+      description:
+        'Utilitários reativos prontos para persistência, debounce, eventos, media queries e clipboard',
+      content: [
+        {
+          id: 'vueuse-intro',
+          type: 'text',
+          content: `<h2>Problemas reais com @vueuse/core</h2>
+<p>O VueUse reúne composables testados para APIs do navegador que costumam gerar código repetitivo de cleanup e compatibilidade. Cinco cobrem boa parte do dia a dia.</p>`,
+        },
+        {
+          id: 'vueuse-storage-debounce',
+          type: 'code',
+          language: 'ts',
+          content: `import { ref } from 'vue'
+import { useDebounceFn, useLocalStorage } from '@vueuse/core'
+
+// 1. Preferência persistida automaticamente no localStorage
+const filtroCategoria = useLocalStorage<'todas' | 'router' | 'pinia'>(
+  'estudo-filtro-categoria',
+  'todas'
+)
+
+// 2. Evita disparar busca a cada tecla digitada
+const resultados = ref<string[]>([])
+const buscar = useDebounceFn(async (termo: string) => {
+  if (!termo.trim()) {
+    resultados.value = []
+    return
+  }
+  const resp = await fetch(\`/api/busca?q=\${encodeURIComponent(termo)}\`)
+  resultados.value = await resp.json()
+}, 300)`,
+        },
+        {
+          id: 'vueuse-browser-apis',
+          type: 'code',
+          language: 'ts',
+          content: `import { useClipboard, useEventListener, useMediaQuery } from '@vueuse/core'
+
+// 3. Listener com remoção automática no onUnmounted
+useEventListener(window, 'keydown', (event) => {
+  if (event.key === 'Escape') {
+    fecharModal()
+  }
+})
+
+// 4. Breakpoint e preferência de movimento reativos
+const isMobile = useMediaQuery('(max-width: 768px)')
+const reduzMovimento = useMediaQuery('(prefers-reduced-motion: reduce)')
+
+// 5. Clipboard com estado copied temporário e checagem de suporte
+const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })`,
+        },
+        {
+          id: 'vueuse-when-custom',
+          type: 'text',
+          content: `<h2>Quando escrever o próprio composable</h2>
+<ul>
+  <li>Use VueUse para APIs do browser com cleanup, SSR ou edge cases (<code>useEventListener</code>, <code>useMediaQuery</code>, <code>useClipboard</code>, <code>useLocalStorage</code>).</li>
+  <li>Escreva composable próprio quando a lógica for regra de domínio do seu app (ex.: progresso do aluno, cálculo de carrinho) ou quando não vale puxar dependência externa para 5 linhas puras.</li>
+</ul>`,
+        },
+        {
+          id: 'vueuse-tip',
+          type: 'tip',
+          content: `<strong>Tipagem no useLocalStorage:</strong> quando o valor padrão é objeto ou union literal, passe o tipo genérico explícito (ex.: <code>useLocalStorage&lt;'claro' | 'escuro'&gt;('tema', 'escuro')</code>) para evitar inferência ampla demais.`,
+        },
+        {
+          id: 'vueuse-warning',
+          type: 'warning',
+          content: `<strong>Clipboard fora de HTTPS:</strong> <code>navigator.clipboard</code> pode estar indisponível em contextos inseguros ou navegadores antigos. Verifique <code>isSupported.value</code> antes de prometer feedback de cópia.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-vueuse-1',
+          title: 'Persistência segura com fallback',
+          description:
+            'Escreva lerPreferencia(json, padrao) que faz JSON.parse com try/catch e retorna padrao se json for null, vazio ou inválido.',
+          initialCode: `function lerPreferencia(json, padrao) {
+  // Faça o parse seguro e retorne padrao em caso de erro
+}
+
+console.log(lerPreferencia('{"ordem":"asc"}', { ordem: 'desc' }))`,
+          solution: `function lerPreferencia(json, padrao) {
+  if (!json) return padrao
+  try {
+    return JSON.parse(json)
+  } catch {
+    return padrao
+  }
+}
+
+console.log(lerPreferencia('{"ordem":"asc"}', { ordem: 'desc' }))`,
+          hints: [
+            'Se !json, devolva padrao antes de chamar JSON.parse.',
+            'Envolva JSON.parse(json) em try/catch.',
+          ],
+          validation: {
+            type: 'output',
+            expected: '"ordem": "asc"',
+          },
+        },
+        {
+          id: 'ex-vueuse-2',
+          title: 'Debounce manual simplificado',
+          description:
+            'Implemente criarFiltroDebounce(fn) que ignora chamadas repetidas com o mesmo termo e só executa quando o termo mudar.',
+          initialCode: `function criarFiltroDebounce(fn) {
+  let ultimo = null
+  return function (termo) {
+    // Só chame fn(termo) se termo !== ultimo
+  }
+}
+
+let chamadas = 0
+const run = criarFiltroDebounce(() => { chamadas++ })
+run('vue')
+run('vue')
+run('pinia')
+console.log('chamadas:', chamadas)`,
+          solution: `function criarFiltroDebounce(fn) {
+  let ultimo = null
+  return function (termo) {
+    if (termo === ultimo) return
+    ultimo = termo
+    fn(termo)
+  }
+}
+
+let chamadas = 0
+const run = criarFiltroDebounce(() => { chamadas++ })
+run('vue')
+run('vue')
+run('pinia')
+console.log('chamadas:', chamadas)`,
+          hints: [
+            'Compare termo === ultimo e retorne cedo.',
+            'Atualize ultimo = termo antes de chamar fn(termo).',
+          ],
+          validation: {
+            type: 'output',
+            expected: 'chamadas: 2',
+          },
+        },
+        {
+          id: 'ex-vueuse-3',
+          title: 'Filtro combinado com preferência',
+          description:
+            'Complete filtrarItens(itens, termo, categoria) filtrando pelo texto (case-insensitive) e pela categoria (quando diferente de "todas").',
+          initialCode: `function filtrarItens(itens, termo, categoria) {
+  // Retorne a lista filtrada
+}
+
+const lista = [
+  { nome: 'Vue Router', categoria: 'rotas' },
+  { nome: 'Pinia Store', categoria: 'estado' },
+]
+console.log(filtrarItens(lista, 'pinia', 'estado').map((i) => i.nome).join(','))`,
+          solution: `function filtrarItens(itens, termo, categoria) {
+  const busca = termo.trim().toLowerCase()
+  return itens.filter((item) => {
+    const bateTexto = !busca || item.nome.toLowerCase().includes(busca)
+    const bateCategoria = categoria === 'todas' || item.categoria === categoria
+    return bateTexto && bateCategoria
+  })
+}
+
+const lista = [
+  { nome: 'Vue Router', categoria: 'rotas' },
+  { nome: 'Pinia Store', categoria: 'estado' },
+]
+console.log(filtrarItens(lista, 'pinia', 'estado').map((i) => i.nome).join(','))`,
+          hints: [
+            'Normalize termo com trim().toLowerCase().',
+            'Combine bateTexto && bateCategoria dentro de filter().',
+          ],
+          validation: {
+            type: 'output',
+            expected: 'Pinia Store',
+          },
+        },
+      ],
+      project: {
+        id: 'busca-debounce-preferencia',
+        title: 'Busca com Debounce e Preferência Salva',
+        description:
+          'Tela de busca combinando useDebounceFn, useLocalStorage, useEventListener e useClipboard',
+        objectives: [
+          'Persistir categoria e ordenação com useLocalStorage tipado',
+          'Aplicar useDebounceFn(300ms) ao termo digitado',
+          'Focar o input com atalho "/" usando useEventListener',
+          'Copiar URL filtrada com useClipboard checando isSupported',
+        ],
+        starterCode: `<script setup lang="ts">
+import { ref } from 'vue'
+import { useClipboard, useDebounceFn, useEventListener, useLocalStorage } from '@vueuse/core'
+
+const categoria = useLocalStorage<'todas' | 'rotas' | 'estado'>('busca-categoria', 'todas')
+const termo = ref('')
+const termoAplicado = ref('')
+const { copy, copied, isSupported } = useClipboard()
+
+// Configure useDebounceFn e useEventListener
+</script>`,
+        hints: [
+          'Use useDebounceFn(() => { termoAplicado.value = termo.value }, 300) e chame no @input.',
+          'No useEventListener(window, "keydown", ...), ignore se o foco já estiver em input/textarea.',
+        ],
+        solution: `<script setup lang="ts">
+import { computed, ref, useTemplateRef } from 'vue'
+import { useClipboard, useDebounceFn, useEventListener, useLocalStorage } from '@vueuse/core'
+
+const itens = [
+  { id: 1, nome: 'Vue Router', categoria: 'rotas' as const },
+  { id: 2, nome: 'Navigation Guards', categoria: 'rotas' as const },
+  { id: 3, nome: 'Pinia Setup Store', categoria: 'estado' as const },
+]
+
+const inputRef = useTemplateRef<HTMLInputElement>('busca')
+const categoria = useLocalStorage<'todas' | 'rotas' | 'estado'>('busca-categoria', 'todas')
+const termo = ref('')
+const termoAplicado = ref('')
+
+const aplicarBusca = useDebounceFn((valor: string) => {
+  termoAplicado.value = valor.trim().toLowerCase()
+}, 300)
+
+useEventListener(window, 'keydown', (event) => {
+  const target = event.target as HTMLElement | null
+  if (event.key === '/' && target?.tagName !== 'INPUT' && target?.tagName !== 'TEXTAREA') {
+    event.preventDefault()
+    inputRef.value?.focus()
+  }
+})
+
+const filtrados = computed(() =>
+  itens.filter((item) => {
+    const okCategoria = categoria.value === 'todas' || item.categoria === categoria.value
+    const okTexto = !termoAplicado.value || item.nome.toLowerCase().includes(termoAplicado.value)
+    return okCategoria && okTexto
+  })
+)
+
+const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
+</script>
+
+<template>
+  <section>
+    <input
+      ref="busca"
+      v-model="termo"
+      placeholder="Buscar (atalho /)"
+      @input="aplicarBusca(termo)"
+    />
+    <select v-model="categoria">
+      <option value="todas">Todas</option>
+      <option value="rotas">Rotas</option>
+      <option value="estado">Estado</option>
+    </select>
+    <button v-if="isSupported" type="button" @click="copy(termoAplicado)">
+      {{ copied ? 'Copiado' : 'Copiar termo' }}
+    </button>
+    <ul>
+      <li v-for="item in filtrados" :key="item.id">{{ item.nome }}</li>
+    </ul>
+  </section>
+</template>`,
+      },
+    },
+    {
       id: 'projeto-final',
       title: 'Projeto Final Integrado',
       description: 'Combine tudo que aprendeu',
@@ -1320,6 +1593,27 @@ src/
         correctAnswer: 2,
         explanation:
           'Testes de comportamento validam o que o usuário e tecnologias assistivas percebem, não detalhes internos.',
+      },
+      {
+        id: 'q15',
+        question: 'Qual vantagem prática de useEventListener do VueUse sobre window.addEventListener direto?',
+        options: [
+          'Executa o evento em Web Worker',
+          'Remove automaticamente o listener quando o escopo/componente é desmontado',
+          'Converte eventos de teclado em requisições HTTP',
+          'Impede qualquer propagação de evento',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'useEventListener registra o cleanup automaticamente no onScopeDispose/onUnmounted, evitando vazamento de memória.',
+      },
+      {
+        id: 'q16',
+        question: 'Qual composable do VueUse é mais adequado para evitar uma chamada de API por tecla digitada?',
+        options: ['useMediaQuery', 'useClipboard', 'useDebounceFn', 'useLocalStorage'],
+        correctAnswer: 2,
+        explanation:
+          'useDebounceFn atrasa a execução da função até o usuário pausar a digitação pelo intervalo configurado.',
       },
     ],
   },
