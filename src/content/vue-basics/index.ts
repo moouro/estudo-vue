@@ -1793,6 +1793,302 @@ function enviar() {
 </template>`,
       },
     },
+    {
+      id: 'slots-refs-provide',
+      title: 'Slots, template refs e provide/inject',
+      description:
+        'Composição com slots tipados, acesso ao DOM com refs e injeção de dependência com InjectionKey',
+      content: [
+        {
+          id: 'slots-intro',
+          type: 'text',
+          content: `<h2>Slots: padrão, nomeado, fallback e scoped</h2>
+<p>Slots permitem que o componente pai passe markup para áreas definidas pelo filho. O conteúdo dentro de <code>&lt;slot&gt;</code> atua como fallback quando o pai não envia nada.</p>`,
+        },
+        {
+          id: 'slots-code',
+          type: 'code',
+          language: 'html',
+          content: `<!-- ListaCard.vue -->
+<script setup lang="ts" generic="T extends { id: string | number }">
+defineProps<{
+  titulo: string
+  itens: T[]
+}>()
+
+defineSlots<{
+  header?: () => unknown
+  item?: (props: { item: T; index: number }) => unknown
+  default?: () => unknown
+  footer?: () => unknown
+}>()
+</script>
+
+<template>
+  <section class="card">
+    <header>
+      <slot name="header">
+        <h3>{{ titulo }}</h3>
+      </slot>
+    </header>
+
+    <slot>
+      <ul>
+        <li v-for="(item, index) in itens" :key="item.id">
+          <slot name="item" :item="item" :index="index">
+            {{ item }}
+          </slot>
+        </li>
+      </ul>
+    </slot>
+
+    <footer>
+      <slot name="footer" />
+    </footer>
+  </section>
+</template>`,
+        },
+        {
+          id: 'slots-usage',
+          type: 'example',
+          language: 'html',
+          content: `<template>
+  <ListaCard titulo="Seções" :itens="secoes">
+    <template #item="{ item, index }">
+      <span>{{ index + 1 }}. {{ item.nome }}</span>
+    </template>
+    <template #footer>
+      <small>{{ secoes.length }} itens</small>
+    </template>
+  </ListaCard>
+</template>`,
+        },
+        {
+          id: 'refs-intro',
+          type: 'text',
+          content: `<h2>Template refs tipados</h2>
+<p>Para focar um input ou medir dimensões reais na DOM, use <code>useTemplateRef</code> (Vue 3.5+) ou <code>ref&lt;HTMLElement | null&gt;(null)</code>. O elemento só existe após <code>onMounted</code>.</p>`,
+        },
+        {
+          id: 'refs-code',
+          type: 'code',
+          language: 'html',
+          content: `<script setup lang="ts">
+import { onMounted, ref, useTemplateRef } from 'vue'
+
+const campo = useTemplateRef<HTMLInputElement>('campo')
+const caixa = ref<HTMLElement | null>(null)
+const largura = ref(0)
+
+onMounted(() => {
+  campo.value?.focus()
+  if (caixa.value) {
+    largura.value = Math.round(caixa.value.getBoundingClientRect().width)
+  }
+})
+</script>
+
+<template>
+  <div ref="caixa">
+    <input ref="campo" type="text" placeholder="Focado ao montar" />
+    <p>Largura medida: {{ largura }}px</p>
+  </div>
+</template>`,
+        },
+        {
+          id: 'provide-intro',
+          type: 'text',
+          content: `<h2>provide/inject com InjectionKey</h2>
+<p>Quando um dado precisa atravessar vários níveis de componentes intermediários que não usam esse valor, <code>provide</code>/<code>inject</code> evita prop drilling. Use <code>InjectionKey&lt;T&gt;</code> para manter tipagem ponta a ponta.</p>`,
+        },
+        {
+          id: 'provide-code',
+          type: 'code',
+          language: 'ts',
+          content: `// temaKey.ts
+import type { InjectionKey, Ref } from 'vue'
+
+export interface TemaContexto {
+  tema: Ref<'claro' | 'escuro'>
+  alternar: () => void
+}
+
+export const temaKey: InjectionKey<TemaContexto> = Symbol('tema')
+
+// Pai.vue
+import { provide, ref } from 'vue'
+import { temaKey } from './temaKey'
+
+const tema = ref<'claro' | 'escuro'>('escuro')
+provide(temaKey, {
+  tema,
+  alternar: () => {
+    tema.value = tema.value === 'escuro' ? 'claro' : 'escuro'
+  },
+})
+
+// Neto.vue
+import { inject } from 'vue'
+import { temaKey } from './temaKey'
+
+const contexto = inject(temaKey)
+if (!contexto) {
+  throw new Error('Neto deve ser usado dentro de um provedor de tema')
+}`,
+        },
+        {
+          id: 'provide-tip',
+          type: 'tip',
+          content: `<strong>Quando preferir props:</strong> se o dado só desce um ou dois níveis, props + emit deixam o fluxo explícito na assinatura do componente e facilitam reutilização e teste.`,
+        },
+        {
+          id: 'refs-warning',
+          type: 'warning',
+          content: `<strong>Cuidado com refs em v-if:</strong> se o elemento alvo está dentro de um bloco <code>v-if</code> inicialmente falso, <code>campo.value</code> será <code>null</code> no <code>onMounted</code>. Sempre use optional chaining (<code>?.</code>).`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-slot-1',
+          title: 'Fallback de slot',
+          description:
+            'Implemente renderSlot(conteudoPai, fallback) retornando o conteúdo do pai quando não estiver vazio (após trim) ou o fallback.',
+          initialCode: `function renderSlot(conteudoPai, fallback) {
+  // Retorne conteudoPai ou fallback
+}
+
+console.log(renderSlot('', 'Sem conteúdo'))`,
+          solution: `function renderSlot(conteudoPai, fallback) {
+  return conteudoPai && conteudoPai.trim() !== '' ? conteudoPai : fallback
+}
+
+console.log(renderSlot('', 'Sem conteúdo'))`,
+          hints: [
+            'Verifique se conteudoPai existe e tem texto após trim().',
+            'Retorne fallback quando estiver vazio.',
+          ],
+          validation: {
+            type: 'function',
+            expected: 'Sem conteúdo',
+            testCases: [
+              { input: ['', 'Sem conteúdo'], expected: 'Sem conteúdo', description: 'Usa fallback' },
+              { input: ['   ', 'Padrão'], expected: 'Padrão', description: 'Espaços usam fallback' },
+              { input: ['Título custom', 'Padrão'], expected: 'Título custom', description: 'Usa conteúdo do pai' },
+            ],
+          },
+        },
+        {
+          id: 'ex-slot-2',
+          title: 'Scoped slot como função',
+          description:
+            'Escreva renderLista(itens, renderItem) aplicando renderItem(item, index) em cada item e juntando o resultado com " | ".',
+          initialCode: `function renderLista(itens, renderItem) {
+  // Aplique renderItem em cada elemento e junte com ' | '
+}
+
+console.log(renderLista(['Router', 'Pinia'], (item, i) => (i + 1) + ': ' + item))`,
+          solution: `function renderLista(itens, renderItem) {
+  return itens.map((item, index) => renderItem(item, index)).join(' | ')
+}
+
+console.log(renderLista(['Router', 'Pinia'], (item, i) => (i + 1) + ': ' + item))`,
+          hints: [
+            'Use itens.map((item, index) => renderItem(item, index)).',
+            'Finalize com .join(" | ").',
+          ],
+          validation: {
+            type: 'output',
+            expected: '1: Router | 2: Pinia',
+          },
+        },
+        {
+          id: 'ex-slot-3',
+          title: 'Resolução de inject com fallback',
+          description:
+            'Complete resolverInject(provedores, chave, padrao) devolvendo o valor da chave se existir no objeto provedores, ou padrao.',
+          initialCode: `function resolverInject(provedores, chave, padrao) {
+  // Verifique se chave pertence a provedores
+}
+
+console.log(resolverInject({ tema: 'claro' }, 'tema', 'escuro'))`,
+          solution: `function resolverInject(provedores, chave, padrao) {
+  return Object.prototype.hasOwnProperty.call(provedores, chave)
+    ? provedores[chave]
+    : padrao
+}
+
+console.log(resolverInject({ tema: 'claro' }, 'tema', 'escuro'))`,
+          hints: [
+            'Prefira Object.prototype.hasOwnProperty.call para lidar com valores falsy como false ou 0.',
+          ],
+          validation: {
+            type: 'function',
+            expected: 'claro',
+            testCases: [
+              { input: [{ tema: 'claro' }, 'tema', 'escuro'], expected: 'claro', description: 'Encontra valor' },
+              { input: [{}, 'tema', 'escuro'], expected: 'escuro', description: 'Usa fallback' },
+              { input: [{ ativo: false }, 'ativo', true], expected: false, description: 'Respeita boolean false' },
+            ],
+          },
+        },
+      ],
+      project: {
+        id: 'card-slots-tema',
+        title: 'Card com Slots e Tema via provide/inject',
+        description:
+          'Componente Card com slots nomeados/scoped e alternância de tema compartilhada via InjectionKey',
+        objectives: [
+          'Slots nomeados #header, #footer e slot padrão com conteúdo fallback',
+          'Scoped slot #acao expondo { tema, alternar } para o componente pai',
+          'InjectionKey<TemaContexto> com provide no pai e inject tipado no Card',
+          'Template ref tipado com foco opcional no botão principal do Card',
+        ],
+        starterCode: `// temaKey.ts
+import type { InjectionKey, Ref } from 'vue'
+
+export interface TemaContexto {
+  tema: Ref<'claro' | 'escuro'>
+  alternar: () => void
+}
+
+export const temaKey: InjectionKey<TemaContexto> = Symbol('tema')`,
+        hints: [
+          'Forneça o tema no ancestral comum usando provide(temaKey, { tema, alternar }).',
+          'No Card, use defineSlots para tipar os slots nomeados e scoped.',
+        ],
+        solution: `<!-- Card.vue -->
+<script setup lang="ts">
+import { inject, useTemplateRef } from 'vue'
+import { temaKey } from './temaKey'
+
+const ctx = inject(temaKey)
+if (!ctx) {
+  throw new Error('Card precisa de um provedor de tema')
+}
+
+const botao = useTemplateRef<HTMLButtonElement>('botao')
+defineExpose({ focar: () => botao.value?.focus() })
+</script>
+
+<template>
+  <article :data-tema="ctx.tema.value">
+    <header>
+      <slot name="header">Título padrão</slot>
+    </header>
+    <div>
+      <slot>Sem conteúdo.</slot>
+    </div>
+    <footer>
+      <slot name="acao" :tema="ctx.tema.value" :alternar="ctx.alternar">
+        <button ref="botao" type="button" @click="ctx.alternar">
+          Tema: {{ ctx.tema.value }}
+        </button>
+      </slot>
+    </footer>
+  </article>
+</template>`,
+      },
+    },
   ],
 
   quiz: {
@@ -1915,6 +2211,32 @@ function enviar() {
         correctAnswer: 1,
         explanation:
           'Com .lazy, o v-model só sincroniza quando ocorre o evento change (ao confirmar ou perder foco).',
+      },
+      {
+        id: 'q13',
+        question: 'Para que serve um scoped slot?',
+        options: [
+          'Isolar CSS do componente pai',
+          'Permitir que o filho exponha dados ao template de slot passado pelo pai',
+          'Restringir o uso de props apenas a tipos primitivos',
+          'Evitar re-renderização de listas',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Scoped slots passam atributos do filho para o slot renderizado pelo pai via v-slot ou #nome="{ dado }".',
+      },
+      {
+        id: 'q14',
+        question: 'Por que usar InjectionKey<T> com provide/inject em TypeScript?',
+        options: [
+          'Para persistir dados no localStorage',
+          'Para garantir que o valor injetado tenha o mesmo tipo do valor fornecido',
+          'Para substituir o Vue Router',
+          'Para tornar o componente assíncrono',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'InjectionKey<T> cria um Symbol tipado que sincroniza o tipo entre provide() e inject().',
       },
     ],
   },
