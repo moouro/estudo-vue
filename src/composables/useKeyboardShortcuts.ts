@@ -26,13 +26,19 @@ export function useKeyboardShortcuts() {
    * Handler global de teclado
    */
   const handleKeydown = (event: KeyboardEvent) => {
-    // Ignora se estiver digitando em input/textarea
-    const target = event.target as HTMLElement
+    // Ignora se estiver digitando em input/textarea ou navegando em abas WAI-ARIA
+    const target = event.target as HTMLElement | null
+    if (!target) return
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-      // Permite Esc mesmo em inputs
       if (event.key !== 'Escape') {
         return
       }
+    }
+    if (
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      (target.getAttribute('role') === 'tab' || target.closest('[role="tablist"]'))
+    ) {
+      return
     }
 
     // Cria chave do atalho (ex: "ctrl+s", "alt+n")

@@ -252,7 +252,7 @@ const descricao = computed(() => {
         {
           id: '2-example-cache',
           type: 'example',
-          content: `// ✅ Computed - com cache (melhor performance)
+          content: `// Computed - com cache (melhor performance)
 const totalCarrinho = computed(() => {
   console.log('Calculando...')
   return items.value.reduce((sum, item) => sum + item.preco, 0)
@@ -265,7 +265,7 @@ const totalCarrinho = computed(() => {
   <p>{{ totalCarrinho }}</p> <!-- Usa cache! -->
 </template>
 
-// ❌ Method - sem cache
+// Method - sem cache
 function calcularTotal() {
   console.log('Calculando...')
   return items.value.reduce((sum, item) => sum + item.preco, 0)

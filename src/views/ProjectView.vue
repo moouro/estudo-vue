@@ -92,7 +92,7 @@ const goBackToModule = () => {
   </div>
 
   <div v-else class="project-not-found">
-    <h2>Projeto não encontrado</h2>
+    <h1>Projeto não encontrado</h1>
     <router-link :to="`/modulo/${moduleId}`" class="btn btn-primary">
       Voltar ao Módulo
     </router-link>

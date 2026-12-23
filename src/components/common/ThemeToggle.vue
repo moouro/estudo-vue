@@ -1,70 +1,48 @@
 <script setup lang="ts">
-/**
- * Componente: ThemeToggle
- *
- * Botão para alternar entre tema claro e escuro.
- *
- * CONCEITOS DEMONSTRADOS:
- * 1. Composables: Usa useTheme para gerenciamento de estado
- * 2. Computed: Propriedades calculadas para ícone e label
- * 3. Acessibilidade: aria-label dinâmico
- */
 import { useTheme } from '@/composables'
+import AppIcon from '@/components/common/AppIcon.vue'
 
-const { isDark, themeIcon, themeLabel, toggleTheme } = useTheme()
+const { isDark, themeLabel, toggleTheme } = useTheme()
 </script>
 
 <template>
   <button
+    type="button"
     class="theme-toggle"
     :aria-label="themeLabel"
     :title="themeLabel"
     @click="toggleTheme"
   >
-    <!--
-      TRANSIÇÃO CSS:
-      O ícone rotaciona quando muda de tema,
-      criando uma animação suave
-    -->
-    <span class="theme-icon" :class="{ 'is-dark': isDark }">
-      {{ themeIcon }}
-    </span>
+    <AppIcon :name="isDark ? 'sun' : 'moon'" :size="18" />
   </button>
 </template>
 
 <style scoped>
 .theme-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .theme-toggle:hover {
   background-color: var(--color-bg-hover);
-  transform: scale(1.05);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
-.theme-toggle:active {
-  transform: scale(0.95);
-}
-
-.theme-icon {
-  font-size: 1.25rem;
-  transition: transform var(--transition-base);
-}
-
-.theme-icon.is-dark {
-  transform: rotate(0deg);
-}
-
-.theme-icon:not(.is-dark) {
-  transform: rotate(180deg);
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 </style>

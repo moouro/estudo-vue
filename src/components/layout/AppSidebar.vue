@@ -1,125 +1,341 @@
 <script setup lang="ts">
-/**
- * AppSidebar - Barra lateral de navegação
- *
- * CONCEITOS DEMONSTRADOS:
- * 1. Configuração centralizada: MODULES_CONFIG ao invés de dados locais
- * 2. Composables: useNavigation para navegação
- * 3. Computed: Propriedades derivadas do estado
- *
- * PADRÃO DRY (Don't Repeat Yourself):
- * Antes tínhamos a lista de módulos duplicada aqui e no HomeView.
- * Agora usamos MODULES_CONFIG importado de @/config
- */
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useProgressStore } from '@/stores/progressStore'
-import { useNavigation } from '@/composables'
 import { MODULES_CONFIG } from '@/config'
+import { modulesData } from '@/content'
+import ThemeToggle from '@/components/common/ThemeToggle.vue'
+import SettingsModal from '@/components/common/SettingsModal.vue'
+import AppIcon, { type IconName } from '@/components/common/AppIcon.vue'
+
+interface SearchItem {
+  id: string
+  type: 'module' | 'section'
+  title: string
+  subtitle: string
+  to: string
+  keywords: string
+}
+
+const props = withDefaults(
+  defineProps<{
+    isOpen?: boolean
+  }>(),
+  {
+    isOpen: false,
+  }
+)
+
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
 
 const route = useRoute()
+const router = useRouter()
 const progressStore = useProgressStore()
-const { goToModule, goHome } = useNavigation()
 
-/**
- * ID do módulo atual (da URL)
- */
+const showSettings = ref(false)
+const searchQuery = ref('')
+const activeResultIndex = ref(0)
+const searchInputRef = ref<HTMLInputElement | null>(null)
+
 const currentModuleId = computed(() => route.params.moduleId as string)
 
-/**
- * Retorna o progresso de um módulo
- */
+const searchIndex = computed<SearchItem[]>(() => {
+  const items: SearchItem[] = []
+
+  Object.values(modulesData).forEach((mod) => {
+    const config = MODULES_CONFIG.find((c) => c.id === mod.id)
+    const topicsText = config?.topics.join(' ') || ''
+
+    items.push({
+      id: `mod-${mod.id}`,
+      type: 'module',
+      title: mod.title,
+      subtitle: 'Módulo',
+      to: `/modulo/${mod.id}`,
+      keywords: `${mod.title} ${mod.description} ${topicsText}`.toLowerCase(),
+    })
+
+    mod.sections.forEach((section) => {
+      items.push({
+        id: `sec-${mod.id}-${section.id}`,
+        type: 'section',
+        title: section.title,
+        subtitle: mod.title,
+        to: `/modulo/${mod.id}/secao/${section.id}`,
+        keywords: `${section.title} ${section.description} ${mod.title}`.toLowerCase(),
+      })
+    })
+  })
+
+  return items
+})
+
+const searchResults = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  if (!query) return []
+
+  return searchIndex.value.filter(
+    (item) => item.title.toLowerCase().includes(query) || item.keywords.includes(query)
+  )
+})
+
+watch(searchQuery, () => {
+  activeResultIndex.value = 0
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    emit('close')
+  }
+)
+
 const getModuleProgress = (moduleId: string) => {
   return progressStore.getModuleProgress(moduleId)?.progress || 0
 }
 
-/**
- * Navega para um módulo
- */
-const navigateToModule = (moduleId: string) => {
-  goToModule(moduleId)
+const getModuleIcon = (icon: string): IconName => {
+  if (icon === 'layers' || icon === 'compass') return icon
+  return 'book'
+}
+
+const selectSearchResult = (item: SearchItem) => {
+  searchQuery.value = ''
+  activeResultIndex.value = 0
+  router.push(item.to)
+  emit('close')
+}
+
+const handleSearchKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    if (searchQuery.value) {
+      searchQuery.value = ''
+      activeResultIndex.value = 0
+    } else {
+      searchInputRef.value?.blur()
+    }
+    return
+  }
+
+  if (searchResults.value.length === 0) return
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    activeResultIndex.value = (activeResultIndex.value + 1) % searchResults.value.length
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    activeResultIndex.value =
+      (activeResultIndex.value - 1 + searchResults.value.length) % searchResults.value.length
+  } else if (event.key === 'Enter') {
+    const selected = searchResults.value[activeResultIndex.value]
+    if (selected) {
+      event.preventDefault()
+      selectSearchResult(selected)
+    }
+  }
+}
+
+const handleGlobalKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && props.isOpen) {
+    emit('close')
+    return
+  }
+
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const target = event.target as HTMLElement | null
+    const tag = target?.tagName
+    if (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      target?.isContentEditable
+    ) {
+      return
+    }
+    event.preventDefault()
+    searchInputRef.value?.focus()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleGlobalKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
+})
+
+const openSettings = () => {
+  showSettings.value = true
+}
+
+const closeSettings = () => {
+  showSettings.value = false
 }
 </script>
 
 <template>
-  <aside class="sidebar">
-    <!-- Logo -->
+  <div
+    v-if="isOpen"
+    class="sidebar-backdrop"
+    aria-hidden="true"
+    @click="emit('close')"
+  />
+
+  <aside
+    id="app-sidebar"
+    class="sidebar"
+    :class="{ 'is-open': isOpen }"
+    aria-label="Navegação principal"
+  >
+    <!-- Marca -->
     <div class="sidebar-header">
-      <div
-        class="logo"
-        role="button"
-        tabindex="0"
-        @click="goHome"
+      <router-link to="/" class="brand" @click="emit('close')">
+        <span class="brand-mark" aria-hidden="true" />
+        <span class="brand-text">Estudo Vue</span>
+      </router-link>
+
+      <button
+        type="button"
+        class="sidebar-close-btn"
+        aria-label="Fechar navegação"
+        @click="emit('close')"
       >
-        <span class="logo-icon">🚀</span>
-        <span class="logo-text">Vue Learning</span>
+        <AppIcon name="x" :size="18" />
+      </button>
+    </div>
+
+    <!-- Busca local -->
+    <div class="sidebar-search">
+      <label for="rail-search" class="sr-only">Buscar módulos e seções</label>
+      <div class="search-input-wrap">
+        <AppIcon name="search" :size="15" class="search-icon" />
+        <input
+          id="rail-search"
+          ref="searchInputRef"
+          v-model="searchQuery"
+          type="search"
+          class="search-input"
+          placeholder="Buscar no curso..."
+          aria-label="Buscar módulos e seções"
+          autocomplete="off"
+          @keydown="handleSearchKeydown"
+        >
+        <kbd v-if="!searchQuery" class="search-shortcut" aria-hidden="true">/</kbd>
+      </div>
+
+      <div
+        v-if="searchQuery.trim()"
+        class="search-results"
+        role="listbox"
+        aria-label="Resultados da busca"
+      >
+        <button
+          v-for="(item, index) in searchResults"
+          :key="item.id"
+          type="button"
+          class="search-result-item"
+          :class="{ active: index === activeResultIndex }"
+          role="option"
+          :aria-selected="index === activeResultIndex"
+          @mouseenter="activeResultIndex = index"
+          @click="selectSearchResult(item)"
+        >
+          <span class="result-title">{{ item.title }}</span>
+          <span class="result-meta">{{ item.subtitle }}</span>
+        </button>
+
+        <p v-if="searchResults.length === 0" class="search-empty">
+          Nenhum resultado encontrado.
+        </p>
       </div>
     </div>
 
     <!-- Navegação -->
     <nav class="sidebar-nav">
-      <!-- Link para Home -->
       <div class="nav-section">
-        <router-link to="/" class="nav-item" :class="{ active: route.path === '/' }">
-          <span class="nav-icon">🏠</span>
-          <span class="nav-text">Início</span>
+        <router-link
+          to="/"
+          class="nav-item"
+          :class="{ active: route.path === '/' }"
+        >
+          <AppIcon name="home" :size="16" />
+          <span>Início</span>
+        </router-link>
+
+        <router-link
+          to="/pratica"
+          class="nav-item"
+          :class="{ active: route.path === '/pratica' }"
+        >
+          <AppIcon name="code" :size="16" />
+          <span>Prática</span>
+        </router-link>
+
+        <router-link
+          to="/pre-requisitos"
+          class="nav-item"
+          :class="{ active: route.path === '/pre-requisitos' }"
+        >
+          <AppIcon name="book" :size="16" />
+          <span>Pré-requisitos</span>
         </router-link>
       </div>
 
-      <!-- Lista de Módulos -->
       <div class="nav-section">
-        <h3 class="nav-section-title">
-          Módulos
-        </h3>
+        <h2 class="nav-section-title">Módulos</h2>
 
-        <!--
-          Usa MODULES_CONFIG centralizado ao invés de dados locais
-          Isso elimina duplicação e facilita manutenção
-        -->
-        <div
+        <router-link
           v-for="module in MODULES_CONFIG"
           :key="module.id"
-          class="module-item"
+          :to="`/modulo/${module.id}`"
+          class="module-link"
           :class="{ active: currentModuleId === module.id }"
-          role="button"
-          tabindex="0"
-          @click="navigateToModule(module.id)"
-          @keydown.enter="navigateToModule(module.id)"
         >
-          <div class="module-header">
-            <span class="module-icon">{{ module.icon }}</span>
+          <div class="module-row">
+            <AppIcon :name="getModuleIcon(module.icon)" :size="16" />
             <span class="module-title">{{ module.title }}</span>
           </div>
           <div class="module-progress">
             <div class="progress-bar">
               <div
-                class="progress-bar-fill progress-bar-animated"
+                class="progress-bar-fill"
                 :style="{ width: `${getModuleProgress(module.id)}%` }"
               />
             </div>
-            <span class="progress-text">{{ getModuleProgress(module.id) }}%</span>
+            <span class="progress-text tabular-nums">{{ getModuleProgress(module.id) }}%</span>
           </div>
-        </div>
+        </router-link>
       </div>
     </nav>
 
-    <!-- Progresso Total -->
+    <!-- Rodapé -->
     <div class="sidebar-footer">
-      <div class="overall-progress">
-        <span class="progress-label">Progresso Total</span>
-        <div class="progress-bar">
-          <div
-            class="progress-bar-fill progress-bar-animated"
-            :style="{ width: `${progressStore.overallProgress}%` }"
-          />
-        </div>
-        <span class="progress-value">{{ progressStore.overallProgress }}%</span>
+      <div class="footer-actions">
+        <ThemeToggle />
+        <button
+          type="button"
+          class="settings-btn"
+          aria-label="Abrir configurações"
+          @click="openSettings"
+        >
+          <AppIcon name="settings" :size="16" />
+          <span>Configurações</span>
+        </button>
       </div>
     </div>
   </aside>
+
+  <SettingsModal :is-open="showSettings" @close="closeSettings" />
 </template>
 
 <style scoped>
+.sidebar-backdrop {
+  display: none;
+}
+
 .sidebar {
   position: fixed;
   left: 0;
@@ -127,34 +343,152 @@ const navigateToModule = (moduleId: string) => {
   width: var(--sidebar-width);
   height: 100vh;
   background-color: var(--color-bg-secondary);
-  border-right: 1px solid var(--color-bg-tertiary);
+  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   z-index: 100;
 }
 
 .sidebar-header {
-  padding: var(--spacing-lg);
-  border-bottom: 1px solid var(--color-bg-tertiary);
-}
-
-.logo {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.logo-icon {
-  font-size: 1.5rem;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--color-text-primary);
 }
 
-.logo-text {
-  font-size: var(--font-size-xl);
+.brand:hover {
+  color: var(--color-text-primary);
+}
+
+.brand-mark {
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-accent);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  font-size: var(--font-size-md);
   font-weight: 700;
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  letter-spacing: -0.02em;
+}
+
+.sidebar-close-btn {
+  display: none;
+}
+
+.sidebar-search {
+  position: relative;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.65rem;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.45rem 2rem 0.45rem 2.15rem;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast);
+}
+
+.search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.search-shortcut {
+  position: absolute;
+  right: 0.5rem;
+  padding: 0.05rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+.search-results {
+  margin-top: var(--spacing-xs);
+  max-height: 220px;
+  overflow-y: auto;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.search-result-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text-primary);
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.search-result-item:hover,
+.search-result-item.active {
+  background-color: var(--color-bg-tertiary);
+}
+
+.result-title {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.result-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.search-empty {
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
 .sidebar-nav {
@@ -168,62 +502,93 @@ const navigateToModule = (moduleId: string) => {
 }
 
 .nav-section-title {
-  font-size: var(--font-size-xs);
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.08em;
   color: var(--color-text-muted);
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
   padding: 0 var(--spacing-sm);
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-md);
+  gap: 0.6rem;
+  padding: 0.5rem var(--spacing-sm);
+  margin-bottom: 2px;
   border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   color: var(--color-text-secondary);
-  transition: all var(--transition-fast);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.nav-item:hover,
+.nav-item:hover {
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+}
+
 .nav-item.active {
   background-color: var(--color-bg-tertiary);
   color: var(--color-text-primary);
 }
 
-.nav-icon {
-  font-size: 1.25rem;
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background-color: var(--color-accent);
+  border-radius: 2px;
 }
 
-.module-item {
-  padding: var(--spacing-md);
-  margin-bottom: var(--spacing-sm);
+.module-link {
+  position: relative;
+  display: block;
+  padding: 0.65rem var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
   border-radius: var(--radius-md);
-  cursor: pointer;
-  background-color: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  text-decoration: none;
   border: 1px solid transparent;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.module-item:hover {
-  border-color: var(--color-primary);
-}
-
-.module-item.active {
-  border-color: var(--color-primary);
+.module-link:hover {
   background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
 }
 
-.module-header {
+.module-link.active {
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.module-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background-color: var(--color-accent);
+  border-radius: 2px;
+}
+
+.module-row {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
-}
-
-.module-icon {
-  font-size: 1.25rem;
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
 }
 
 .module-title {
@@ -246,36 +611,79 @@ const navigateToModule = (moduleId: string) => {
 .progress-text {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-  min-width: 32px;
+  min-width: 2.25rem;
   text-align: right;
 }
 
 .sidebar-footer {
-  padding: var(--spacing-lg);
-  border-top: 1px solid var(--color-bg-tertiary);
+  padding: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
 }
 
-.overall-progress {
+.footer-actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
+  align-items: center;
+  gap: var(--spacing-sm);
 }
 
-.progress-label {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.progress-value {
+.settings-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 38px;
+  padding: 0 var(--spacing-sm);
+  font-family: inherit;
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-primary-light);
-  text-align: right;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.settings-btn:hover {
+  background-color: var(--color-bg-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 @media (max-width: 768px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+    z-index: 95;
+  }
+
   .sidebar {
     transform: translateX(-100%);
+    transition: transform var(--transition-base);
+    max-width: 85vw;
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-tertiary);
+    color: var(--color-text-primary);
+    cursor: pointer;
   }
 }
 </style>

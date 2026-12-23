@@ -21,7 +21,7 @@
  * Cores disponíveis para módulos
  * Union Type: só aceita esses valores específicos
  */
-export type ModuleColor = 'javascript' | 'typescript' | 'vue'
+export type ModuleColor = 'vue'
 
 /**
  * Configuração de um módulo para exibição na UI
@@ -42,6 +42,8 @@ export interface ModuleConfig {
   topics: string[]
   /** Quantidade de seções */
   sectionsCount: number
+  /** Quantidade de exercícios */
+  exercisesCount: number
   /** Quantidade de projetos */
   projectsCount: number
 }

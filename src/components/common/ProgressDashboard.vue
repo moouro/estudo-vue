@@ -239,7 +239,7 @@ const circleProgress = computed(() => {
   display: block;
   font-size: var(--font-size-3xl);
   font-weight: 700;
-  color: var(--color-vue);
+  color: var(--color-vue-text);
   line-height: 1;
 }
 

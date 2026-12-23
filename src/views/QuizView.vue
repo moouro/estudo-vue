@@ -166,7 +166,7 @@ const goBackToModule = () => {
     <div v-else class="quiz-result">
       <div class="result-card card" :class="{ passed, failed: !passed }">
         <span class="result-icon">{{ passed ? '🎉' : '📚' }}</span>
-        <h2>{{ passed ? 'Parabéns!' : 'Continue Praticando!' }}</h2>
+        <h1>{{ passed ? 'Parabéns!' : 'Continue Praticando!' }}</h1>
         <p class="result-message">
           {{ passed
             ? 'Você dominou os conceitos deste módulo!'
@@ -199,7 +199,7 @@ const goBackToModule = () => {
   </div>
 
   <div v-else class="quiz-not-found">
-    <h2>Quiz não encontrado</h2>
+    <h1>Quiz não encontrado</h1>
     <router-link :to="`/modulo/${moduleId}`" class="btn btn-primary">
       Voltar ao Módulo
     </router-link>

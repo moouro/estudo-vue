@@ -1,7 +1,7 @@
 {
-  "name": "Vue Learning Platform",
-  "short_name": "Vue Learn",
-  "description": "Plataforma interativa para aprender JavaScript, TypeScript e Vue.js",
+  "name": "Estudo Vue",
+  "short_name": "Estudo Vue",
+  "description": "Plataforma pessoal de estudos de Vue 3 na prática",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a1a1a",

@@ -1,3 +1,5 @@
+import { modulesData } from '@/content'
+
 /**
  * Utilitários de Validação
  *
@@ -95,6 +97,5 @@ export function isInRange(value: number, min: number, max: number): boolean {
  * Verifica se é um ID válido de módulo
  */
 export function isValidModuleId(id: string): boolean {
-  const validIds = ['javascript', 'typescript', 'vue-basics', 'vue-ecosystem']
-  return validIds.includes(id)
+  return Object.prototype.hasOwnProperty.call(modulesData, id)
 }

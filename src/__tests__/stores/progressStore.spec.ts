@@ -1,27 +1,11 @@
 /**
- * Testes do Progress Store
- *
- * CONCEITOS DE TESTES:
- *
- * 1. DESCRIBE: Agrupa testes relacionados
- * 2. IT/TEST: Define um caso de teste individual
- * 3. EXPECT: Faz asserções sobre o resultado
- * 4. BEFOREEACH: Executa antes de cada teste
- *
- * PADRÃO AAA (Arrange, Act, Assert):
- * - Arrange: Prepara os dados de teste
- * - Act: Executa a ação a ser testada
- * - Assert: Verifica o resultado
- *
- * COMO EXECUTAR:
- * - npm run test: Executa todos os testes
- * - npm run test:ui: Interface gráfica
- * - npm run test:coverage: Com cobertura
+ * Testes do Progress Store (grade exclusivamente Vue)
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useProgressStore } from '@/stores/progressStore'
+import { vueBasicsModule } from '@/content'
 
 // Mock do localStorage
 const localStorageMock = {
@@ -31,138 +15,171 @@ const localStorageMock = {
   clear: vi.fn(),
 }
 
-// Substitui localStorage global pelo mock
 Object.defineProperty(window, 'localStorage', {
   value: localStorageMock,
 })
 
 describe('useProgressStore', () => {
-  /**
-   * BEFOREEACH:
-   * Executa antes de cada teste para garantir
-   * um estado limpo
-   */
   beforeEach(() => {
-    // Cria uma nova instância do Pinia para cada teste
     setActivePinia(createPinia())
-
-    // Limpa os mocks
     vi.clearAllMocks()
     localStorageMock.getItem.mockReturnValue(null)
   })
 
-  /**
-   * Teste básico de inicialização
-   */
   it('deve inicializar com valores padrão', () => {
-    // Arrange & Act
     const store = useProgressStore()
 
-    // Assert
     expect(store.currentModule).toBe('')
     expect(store.overallProgress).toBe(0)
   })
 
-  /**
-   * Teste de inicialização de módulo
-   */
-  it('deve inicializar um módulo corretamente', () => {
-    // Arrange
+  it('deve inicializar um módulo Vue corretamente', () => {
     const store = useProgressStore()
 
-    // Act
-    store.initializeModule('javascript')
+    store.initializeModule('vue-basics')
 
-    // Assert
-    const moduleProgress = store.getModuleProgress('javascript')
+    const moduleProgress = store.getModuleProgress('vue-basics')
     expect(moduleProgress).toBeDefined()
-    expect(moduleProgress?.id).toBe('javascript')
+    expect(moduleProgress?.id).toBe('vue-basics')
     expect(moduleProgress?.progress).toBe(0)
     expect(moduleProgress?.completed).toBe(false)
   })
 
-  /**
-   * Teste de completar seção
-   */
-  it('deve marcar seção como completa', () => {
-    // Arrange
+  it('não deve inicializar módulos removidos (JS/TS)', () => {
     const store = useProgressStore()
+
     store.initializeModule('javascript')
+    store.initializeModule('typescript')
 
-    // Act
-    store.completeSection('javascript', 'variaveis-tipos', 2, 2)
-
-    // Assert
-    const sectionProgress = store.getSectionProgress('javascript', 'variaveis-tipos')
-    expect(sectionProgress?.completed).toBe(true)
-    expect(sectionProgress?.exercisesCompleted).toBe(2)
+    expect(store.getModuleProgress('javascript')).toBeUndefined()
+    expect(store.getModuleProgress('typescript')).toBeUndefined()
   })
 
-  /**
-   * Teste de completar quiz
-   */
-  it('deve registrar pontuação do quiz', () => {
-    // Arrange
+  it('deve marcar seção Vue como completa e calcular overallProgress só com módulos Vue', () => {
     const store = useProgressStore()
-    store.initializeModule('javascript')
+    store.initializeModule('vue-basics')
 
-    // Act
-    store.completeQuiz('javascript', 8, 10)
+    store.completeSection('vue-basics', 'composition-api', 3, 3)
 
-    // Assert
-    const moduleProgress = store.getModuleProgress('javascript')
+    const sectionProgress = store.getSectionProgress('vue-basics', 'composition-api')
+    expect(sectionProgress?.completed).toBe(true)
+    expect(sectionProgress?.exercisesCompleted).toBe(3)
+
+    const expectedModuleProgress = Math.round((1 / vueBasicsModule.sections.length) * 100)
+    expect(store.getModuleProgress('vue-basics')?.progress).toBe(expectedModuleProgress)
+    expect(store.overallProgress).toBe(Math.round(expectedModuleProgress / 2))
+  })
+
+  it('deve registrar pontuação do quiz', () => {
+    const store = useProgressStore()
+    store.initializeModule('vue-basics')
+
+    store.completeQuiz('vue-basics', 8, 10)
+
+    const moduleProgress = store.getModuleProgress('vue-basics')
     expect(moduleProgress?.quizCompleted).toBe(true)
     expect(moduleProgress?.quizScore).toBe(80)
-    expect(moduleProgress?.completed).toBe(true) // >= 70%
+    expect(moduleProgress?.completed).toBe(true)
   })
 
-  /**
-   * Teste de quiz reprovado
-   */
   it('não deve marcar módulo como completo se quiz < 70%', () => {
-    // Arrange
     const store = useProgressStore()
-    store.initializeModule('javascript')
+    store.initializeModule('vue-basics')
 
-    // Act
-    store.completeQuiz('javascript', 5, 10) // 50%
+    store.completeQuiz('vue-basics', 5, 10)
 
-    // Assert
-    const moduleProgress = store.getModuleProgress('javascript')
+    const moduleProgress = store.getModuleProgress('vue-basics')
     expect(moduleProgress?.quizCompleted).toBe(true)
     expect(moduleProgress?.quizScore).toBe(50)
     expect(moduleProgress?.completed).toBe(false)
   })
 
-  /**
-   * Teste de resetar progresso
-   */
   it('deve resetar todo o progresso', () => {
-    // Arrange
     const store = useProgressStore()
-    store.initializeModule('javascript')
-    store.completeSection('javascript', 'variaveis-tipos', 2, 2)
+    store.initializeModule('vue-basics')
+    store.completeSection('vue-basics', 'composition-api', 3, 3)
 
-    // Act
     store.resetProgress()
 
-    // Assert
-    expect(store.getModuleProgress('javascript')).toBeUndefined()
+    expect(store.getModuleProgress('vue-basics')).toBeUndefined()
     expect(store.overallProgress).toBe(0)
   })
 
-  /**
-   * Teste de posição atual
-   */
   it('deve atualizar posição atual', () => {
-    // Arrange
     const store = useProgressStore()
 
-    // Act
-    store.setCurrentPosition('javascript', 'funcoes')
+    store.setCurrentPosition('vue-basics', 'composition-api')
 
-    // Assert
-    expect(store.currentModule).toBe('javascript')
-    expect(store.currentSection).toBe('funcoes')
+    expect(store.currentModule).toBe('vue-basics')
+    expect(store.currentSection).toBe('composition-api')
+  })
+
+  it('deve ignorar progresso e conquistas legadas de JS/TS mantendo Vue intacto', () => {
+    localStorageMock.getItem.mockReturnValue(
+      JSON.stringify({
+        currentModule: 'javascript',
+        currentSection: 'variaveis-tipos',
+        startedAt: '2026-01-01T00:00:00.000Z',
+        modules: {
+          javascript: {
+            id: 'javascript',
+            progress: 100,
+            completed: true,
+            sections: {},
+            quizCompleted: true,
+            quizScore: 100,
+          },
+          typescript: {
+            id: 'typescript',
+            progress: 100,
+            completed: true,
+            sections: {},
+            quizCompleted: true,
+            quizScore: 90,
+          },
+          'vue-basics': {
+            id: 'vue-basics',
+            progress: 50,
+            completed: false,
+            sections: {
+              'composition-api': {
+                id: 'composition-api',
+                completed: true,
+                exercisesCompleted: 3,
+                totalExercises: 3,
+              },
+            },
+            quizCompleted: false,
+            quizScore: 0,
+          },
+        },
+        achievements: [
+          { achievementId: 'iniciante-js', unlockedAt: '2026-01-02T00:00:00.000Z' },
+          { achievementId: 'mestre-ts', unlockedAt: '2026-01-03T00:00:00.000Z' },
+          { achievementId: 'primeiro-passo', unlockedAt: '2026-01-04T00:00:00.000Z' },
+        ],
+        stats: {
+          totalExercisesCompleted: 3,
+          totalQuizzesPassed: 0,
+          totalProjectsCompleted: 0,
+          totalSectionsCompleted: 1,
+          totalStudyTime: 0,
+          bestQuizScore: 0,
+          currentStreak: 1,
+          lastAccessDate: '2026-01-04T00:00:00.000Z',
+        },
+      })
+    )
+
+    const store = useProgressStore()
+
+    expect(store.getModuleProgress('javascript')).toBeUndefined()
+    expect(store.getModuleProgress('typescript')).toBeUndefined()
+    expect(store.getModuleProgress('vue-basics')?.progress).toBe(50)
+    expect(store.overallProgress).toBe(25) // (50 + 0) / 2
+    expect(store.lastAccessedSection).toBeNull()
+    expect(store.totalAchievements).toBe(1) // apenas primeiro-passo
+    expect(store.totalPoints).toBe(10)
+    expect(store.getDashboardStats().totalModules).toBe(2)
   })
 })

@@ -58,6 +58,13 @@ export const useProgressStore = defineStore('progress', () => {
    */
   const progress = ref<UserProgress>(loadProgress())
 
+  const validModuleIds = Object.keys(modulesData)
+  const validAchievementIds = new Set(ACHIEVEMENTS.map((a) => a.id))
+
+  function isValidModule(moduleId: string): boolean {
+    return Object.prototype.hasOwnProperty.call(modulesData, moduleId)
+  }
+
   // ============================================
   // GETTERS (Computed)
   // Valores derivados do estado
@@ -74,23 +81,29 @@ export const useProgressStore = defineStore('progress', () => {
   const currentSection = computed(() => progress.value.currentSection)
 
   /**
-   * Progresso geral em porcentagem (média de todos os módulos)
-   *
-   * REDUCE: Método de array que "reduz" uma lista a um único valor
-   * Aqui, soma todos os progressos e divide pela quantidade
+   * Progresso geral em porcentagem (média apenas dos módulos Vue reais)
    */
   const overallProgress = computed(() => {
-    const modules = Object.values(progress.value.modules)
-    if (modules.length === 0) return 0
+    if (validModuleIds.length === 0) return 0
 
-    const totalProgress = modules.reduce((sum, m) => sum + (m.progress || 0), 0)
-    return Math.round(totalProgress / modules.length)
+    const totalProgress = validModuleIds.reduce(
+      (sum, moduleId) => sum + (progress.value.modules[moduleId]?.progress || 0),
+      0
+    )
+    return Math.round(totalProgress / validModuleIds.length)
   })
+
+  /**
+   * Conquistas desbloqueadas válidas (ignora conquistas legadas de JS/TS)
+   */
+  const validUnlockedAchievements = computed(() =>
+    progress.value.achievements.filter((unlocked) => validAchievementIds.has(unlocked.achievementId))
+  )
 
   /**
    * Total de conquistas desbloqueadas
    */
-  const totalAchievements = computed(() => progress.value.achievements.length)
+  const totalAchievements = computed(() => validUnlockedAchievements.value.length)
 
   /**
    * Conquistas por categoria
@@ -103,7 +116,7 @@ export const useProgressStore = defineStore('progress', () => {
       completion: 0,
     }
 
-    progress.value.achievements.forEach((unlocked) => {
+    validUnlockedAchievements.value.forEach((unlocked) => {
       const achievement = ACHIEVEMENTS.find((a) => a.id === unlocked.achievementId)
       if (achievement && achievement.category) {
         byCategory[achievement.category] = (byCategory[achievement.category] || 0) + 1
@@ -117,35 +130,32 @@ export const useProgressStore = defineStore('progress', () => {
    * Total de pontos de conquistas
    */
   const totalPoints = computed(() => {
-    return progress.value.achievements.reduce((total, unlocked) => {
+    return validUnlockedAchievements.value.reduce((total, unlocked) => {
       const achievement = ACHIEVEMENTS.find((a) => a.id === unlocked.achievementId)
       return total + (achievement?.points || 0)
     }, 0)
   })
 
   /**
-   * Tempo estimado para completar todos os módulos (em horas)
-   */
-  const estimatedTimeRemaining = computed(() => {
-    const totalModules = Object.keys(modulesData).length
-    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed).length
-    const remainingModules = totalModules - completedModules
-
-    // Estimativa: 2 horas por módulo
-    return remainingModules * 2
-  })
-
-  /**
    * Última seção acessada (para "Continuar de onde parou")
+   * Ignora referências legadas a módulos removidos (JS/TS).
    */
   const lastAccessedSection = computed(() => {
-    if (!progress.value.currentModule || !progress.value.currentSection) {
+    const moduleId = progress.value.currentModule
+    const sectionId = progress.value.currentSection
+    if (!moduleId || !sectionId || !isValidModule(moduleId)) {
+      return null
+    }
+
+    const moduleData = modulesData[moduleId]
+    const sectionExists = moduleData?.sections.some((section) => section.id === sectionId)
+    if (!sectionExists) {
       return null
     }
 
     return {
-      moduleId: progress.value.currentModule,
-      sectionId: progress.value.currentSection,
+      moduleId,
+      sectionId,
     }
   })
 
@@ -154,16 +164,18 @@ export const useProgressStore = defineStore('progress', () => {
   // ============================================
 
   /**
-   * Retorna progresso de um módulo específico
+   * Retorna progresso de um módulo específico (apenas módulos Vue válidos)
    */
   const getModuleProgress = (moduleId: string): ModuleProgress | undefined => {
+    if (!isValidModule(moduleId)) return undefined
     return progress.value.modules[moduleId]
   }
 
   /**
-   * Retorna progresso de uma seção específica
+   * Retorna progresso de uma seção específica (apenas módulos Vue válidos)
    */
   const getSectionProgress = (moduleId: string, sectionId: string): SectionProgress | undefined => {
+    if (!isValidModule(moduleId)) return undefined
     return progress.value.modules[moduleId]?.sections[sectionId]
   }
 
@@ -178,6 +190,8 @@ export const useProgressStore = defineStore('progress', () => {
    * Cria a estrutura inicial se o módulo ainda não existe
    */
   function initializeModule(moduleId: string): void {
+    if (!isValidModule(moduleId)) return
+
     if (!progress.value.modules[moduleId]) {
       progress.value.modules[moduleId] = {
         id: moduleId,
@@ -339,9 +353,12 @@ export const useProgressStore = defineStore('progress', () => {
    */
   function checkAndUnlockAchievements(): string[] {
     const newAchievements: string[] = []
+    const validModules = validModuleIds
+      .map((id) => progress.value.modules[id])
+      .filter((m): m is ModuleProgress => Boolean(m))
 
     // Primeiro Passo - completar primeira seção
-    const totalSectionsCompleted = Object.values(progress.value.modules).reduce((total, module) => {
+    const totalSectionsCompleted = validModules.reduce((total, module) => {
       return total + Object.values(module.sections).filter((s) => s.completed).length
     }, 0)
 
@@ -350,32 +367,33 @@ export const useProgressStore = defineStore('progress', () => {
     }
 
     // Maratonista - completar módulo inteiro
-    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed)
+    const completedModules = validModules.filter((m) => m.completed)
     if (completedModules.length >= 1 && unlockAchievement('maratonista')) {
       newAchievements.push('maratonista')
     }
 
-    // Expert - completar todos os 4 módulos
-    if (completedModules.length >= 4 && unlockAchievement('expert')) {
+    // Expert - completar todos os módulos Vue
+    if (
+      validModuleIds.length > 0 &&
+      completedModules.length >= validModuleIds.length &&
+      unlockAchievement('expert')
+    ) {
       newAchievements.push('expert')
     }
 
-    // Quiz Master - passar em todos os quizzes
-    const allQuizzesPassed = Object.values(progress.value.modules).every(
-      (m) => m.quizCompleted && m.quizScore >= QUIZ_CONFIG.PASSING_SCORE
-    )
-    if (
-      allQuizzesPassed &&
-      Object.keys(progress.value.modules).length >= 4 &&
-      unlockAchievement('quiz-master')
-    ) {
+    // Quiz Master - passar em todos os quizzes Vue
+    const allQuizzesPassed =
+      validModuleIds.length > 0 &&
+      validModuleIds.every((id) => {
+        const module = progress.value.modules[id]
+        return Boolean(module?.quizCompleted && module.quizScore >= QUIZ_CONFIG.PASSING_SCORE)
+      })
+    if (allQuizzesPassed && unlockAchievement('quiz-master')) {
       newAchievements.push('quiz-master')
     }
 
-    // Conquistas por módulo específico
+    // Conquistas por módulo específico Vue
     const moduleAchievements: Record<string, string> = {
-      javascript: 'iniciante-js',
-      typescript: 'mestre-ts',
       'vue-basics': 'vue-iniciante',
       'vue-ecosystem': 'vue-avancado',
     }
@@ -391,39 +409,37 @@ export const useProgressStore = defineStore('progress', () => {
   }
 
   /**
-   * Atualiza estatísticas do usuário
+   * Atualiza estatísticas do usuário (apenas módulos Vue)
    */
   function updateStats(): void {
     const stats = progress.value.stats
+    const validModules = validModuleIds
+      .map((id) => progress.value.modules[id])
+      .filter((m): m is ModuleProgress => Boolean(m))
 
     // Total de exercícios completados
-    stats.totalExercisesCompleted = Object.values(progress.value.modules).reduce(
-      (total, module) => {
-        return (
-          total +
-          Object.values(module.sections).reduce(
-            (sum, section) => sum + section.exercisesCompleted,
-            0
-          )
+    stats.totalExercisesCompleted = validModules.reduce((total, module) => {
+      return (
+        total +
+        Object.values(module.sections).reduce(
+          (sum, section) => sum + section.exercisesCompleted,
+          0
         )
-      },
-      0
-    )
+      )
+    }, 0)
 
     // Total de quizzes passados
-    stats.totalQuizzesPassed = Object.values(progress.value.modules).filter(
+    stats.totalQuizzesPassed = validModules.filter(
       (m) => m.quizCompleted && m.quizScore >= QUIZ_CONFIG.PASSING_SCORE
     ).length
 
     // Total de seções completadas
-    stats.totalSectionsCompleted = Object.values(progress.value.modules).reduce((total, module) => {
+    stats.totalSectionsCompleted = validModules.reduce((total, module) => {
       return total + Object.values(module.sections).filter((s) => s.completed).length
     }, 0)
 
     // Melhor pontuação em quiz
-    const allScores = Object.values(progress.value.modules)
-      .filter((m) => m.quizCompleted)
-      .map((m) => m.quizScore)
+    const allScores = validModules.filter((m) => m.quizCompleted).map((m) => m.quizScore)
 
     if (allScores.length > 0) {
       stats.bestQuizScore = Math.max(...allScores)
@@ -504,11 +520,12 @@ export const useProgressStore = defineStore('progress', () => {
    * Retorna um resumo estatístico para o dashboard
    */
   function getDashboardStats() {
-    const totalModules = Object.keys(modulesData).length
-    const completedModules = Object.values(progress.value.modules).filter((m) => m.completed).length
-    const inProgressModules = Object.values(progress.value.modules).filter(
-      (m) => !m.completed && m.progress > 0
-    ).length
+    const totalModules = validModuleIds.length
+    const validModules = validModuleIds
+      .map((id) => progress.value.modules[id])
+      .filter((m): m is ModuleProgress => Boolean(m))
+    const completedModules = validModules.filter((m) => m.completed).length
+    const inProgressModules = validModules.filter((m) => !m.completed && m.progress > 0).length
 
     return {
       totalModules,
@@ -519,24 +536,6 @@ export const useProgressStore = defineStore('progress', () => {
       achievements: totalAchievements.value,
       ...progress.value.stats,
     }
-  }
-
-  /**
-   * Estima tempo de conclusão de um módulo baseado no progresso atual
-   */
-  function getModuleEstimatedTime(moduleId: string): string {
-    const moduleProgress = getModuleProgress(moduleId)
-    if (!moduleProgress || moduleProgress.completed) return 'Concluído'
-    if (moduleProgress.progress === 0) return '~4 horas'
-
-    const remainingPercent = 100 - moduleProgress.progress
-    const estimatedMinutes = (remainingPercent / 100) * 240 // 4 horas = 240 min
-
-    if (estimatedMinutes < 60) {
-      return `~${Math.round(estimatedMinutes)} min`
-    }
-
-    return `~${Math.round(estimatedMinutes / 60)} horas`
   }
 
   // ============================================
@@ -609,14 +608,12 @@ export const useProgressStore = defineStore('progress', () => {
     totalAchievements,
     achievementsByCategory,
     totalPoints,
-    estimatedTimeRemaining,
     lastAccessedSection,
 
     // Funções auxiliares
     getModuleProgress,
     getSectionProgress,
     getDashboardStats,
-    getModuleEstimatedTime,
 
     // Actions
     initializeModule,

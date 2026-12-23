@@ -4,6 +4,7 @@ import type { ExerciseValidation } from '../../types'
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
 import { useCodeEditorShortcuts } from '../../composables/useKeyboardShortcuts'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 const props = defineProps<{
   initialCode: string
@@ -32,28 +33,28 @@ const runCode = async () => {
   isCorrect.value = null
 
   try {
-    // Criar sandbox para executar o código
     const logs: string[] = []
     const sandbox = {
       console: {
         log: (...args: unknown[]) => {
-          logs.push(args.map(a =>
-            typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)
-          ).join(' '))
+          logs.push(
+            args
+              .map((a) => (typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)))
+              .join(' ')
+          )
         },
         error: (...args: unknown[]) => {
-          logs.push('❌ ' + args.map(a => String(a)).join(' '))
+          logs.push('[erro] ' + args.map((a) => String(a)).join(' '))
         },
         warn: (...args: unknown[]) => {
-          logs.push('⚠️ ' + args.map(a => String(a)).join(' '))
-        }
+          logs.push('[aviso] ' + args.map((a) => String(a)).join(' '))
+        },
       },
-      alert: (msg: string) => logs.push('🔔 Alert: ' + msg),
+      alert: (msg: string) => logs.push('[alert] ' + msg),
       prompt: () => 'input simulado',
-      confirm: () => true
+      confirm: () => true,
     }
 
-    // Executar o código em um contexto isolado
     const wrappedCode = `
       (function(console, alert, prompt, confirm) {
         ${code.value}
@@ -64,16 +65,15 @@ const runCode = async () => {
     const result = fn(sandbox.console, sandbox.alert, sandbox.prompt, sandbox.confirm)
 
     if (result !== undefined) {
-      logs.push('→ ' + (typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result)))
+      logs.push(
+        '→ ' + (typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result))
+      )
     }
 
-    output.value = logs.join('\n') || '(sem output)'
-
-    // Validar resultado
+    output.value = logs.join('\n') || '(sem saída)'
     validateResult(logs)
-
   } catch (error) {
-    output.value = `❌ Erro: ${(error as Error).message}`
+    output.value = `[erro] ${(error as Error).message}`
     isCorrect.value = false
   } finally {
     isRunning.value = false
@@ -88,13 +88,12 @@ const validateResult = (logs: string[]) => {
     const expected = String(validation.expected).toLowerCase()
     isCorrect.value = outputText.includes(expected)
   } else if (validation.type === 'function' && validation.testCases) {
-    // Executar test cases
     try {
       let allPassed = true
       for (const testCase of validation.testCases) {
         const fnMatch = code.value.match(/function\s+(\w+)/)
         if (fnMatch) {
-          const fnCode = `${code.value}; ${fnMatch[1]}(${testCase.input.map(i => JSON.stringify(i)).join(', ')})`
+          const fnCode = `${code.value}; ${fnMatch[1]}(${testCase.input.map((i) => JSON.stringify(i)).join(', ')})`
           const result = eval(fnCode)
           if (result !== testCase.expected) {
             allPassed = false
@@ -129,18 +128,18 @@ const nextHint = () => {
   }
 }
 
-// Keyboard shortcut Ctrl+Enter para executar código
 useCodeEditorShortcuts(runCode)
 
-// Reset quando o código inicial mudar
-watch(() => props.initialCode, (newCode) => {
-  code.value = newCode
-  output.value = ''
-  isCorrect.value = null
-  currentHintIndex.value = 0
-})
+watch(
+  () => props.initialCode,
+  (newCode) => {
+    code.value = newCode
+    output.value = ''
+    isCorrect.value = null
+    currentHintIndex.value = 0
+  }
+)
 
-// Handle tab key in textarea
 const handleTab = (e: KeyboardEvent) => {
   if (e.key === 'Tab') {
     e.preventDefault()
@@ -149,7 +148,6 @@ const handleTab = (e: KeyboardEvent) => {
     const end = target.selectionEnd
     code.value = code.value.substring(0, start) + '  ' + code.value.substring(end)
 
-    // Move cursor after tab
     setTimeout(() => {
       target.selectionStart = target.selectionEnd = start + 2
     }, 0)
@@ -161,169 +159,199 @@ const handleTab = (e: KeyboardEvent) => {
   <div class="code-editor">
     <div class="editor-container">
       <div class="editor-header">
-        <span class="editor-title">📝 Editor de Código</span>
+        <span class="editor-title">
+          <AppIcon name="code" :size="15" />
+          <span>Editor</span>
+        </span>
         <div class="editor-actions">
-          <button class="action-btn" title="Resetar código" @click="resetCode">
-            🔄
+          <button
+            type="button"
+            class="action-btn"
+            title="Resetar código"
+            aria-label="Resetar código"
+            @click="resetCode"
+          >
+            <AppIcon name="rotate-ccw" :size="15" />
           </button>
           <button
             v-if="hints && hints.length"
+            type="button"
             class="action-btn"
+            :class="{ active: showHints }"
             title="Mostrar dicas"
+            aria-label="Mostrar dicas"
+            :aria-expanded="showHints"
             @click="showHints = !showHints"
           >
-            💡
+            <AppIcon name="info" :size="15" />
           </button>
         </div>
       </div>
 
-      <div class="editor-body">
-        <!-- Área de código -->
-        <div class="code-area">
-          <div class="line-numbers" aria-hidden="true">
-            <span v-for="n in code.split('\n').length" :key="n">{{ n }}</span>
-          </div>
-          <textarea
-            v-model="code"
-            class="code-input"
-            spellcheck="false"
-            aria-label="Editor de código JavaScript"
-            placeholder="Digite seu código aqui..."
-            @keydown="handleTab"
-          />
+      <div class="code-area">
+        <div class="line-numbers tabular-nums" aria-hidden="true">
+          <span v-for="n in code.split('\n').length" :key="n">{{ n }}</span>
         </div>
+        <textarea
+          v-model="code"
+          class="code-input"
+          spellcheck="false"
+          aria-label="Editor de código"
+          placeholder="Escreva seu código aqui..."
+          @keydown="handleTab"
+        />
+      </div>
 
-        <!-- Dicas -->
-        <div v-if="showHints && hints" class="hints-panel" role="complementary" aria-label="Dicas do exercício">
-          <div class="hint-header">
-            <span>💡 Dica {{ currentHintIndex + 1 }} de {{ hints.length }}</span>
-            <button
-              v-if="currentHintIndex < hints.length - 1"
-              class="btn btn-sm btn-secondary"
-              aria-label="Mostrar próxima dica"
-              @click="nextHint"
-            >
-              Próxima dica
-            </button>
-          </div>
-          <p class="hint-text">
-            {{ hints[currentHintIndex] }}
-          </p>
+      <div
+        v-if="showHints && hints"
+        class="hints-panel"
+        role="complementary"
+        aria-label="Dicas do exercício"
+      >
+        <div class="hint-header">
+          <span class="tabular-nums">Dica {{ currentHintIndex + 1 }} de {{ hints.length }}</span>
+          <button
+            v-if="currentHintIndex < hints.length - 1"
+            type="button"
+            class="btn btn-sm btn-secondary"
+            @click="nextHint"
+          >
+            Próxima dica
+          </button>
         </div>
+        <p class="hint-text">{{ hints[currentHintIndex] }}</p>
       </div>
 
       <div class="editor-footer">
         <button
+          type="button"
           class="btn btn-primary"
           :disabled="isRunning"
           aria-label="Executar código (Ctrl+Enter)"
           @click="runCode"
         >
-          {{ isRunning ? '⏳ Executando...' : '▶️ Executar' }}
+          <AppIcon name="play" :size="14" />
+          <span>{{ isRunning ? 'Executando...' : 'Executar' }}</span>
         </button>
         <button
+          type="button"
           class="btn btn-secondary"
-          aria-label="Mostrar solução do exercício"
           @click="showSolution"
         >
-          👁️ Ver Solução
+          <AppIcon name="eye" :size="15" />
+          <span>Ver solução</span>
         </button>
+        <span class="shortcut-hint">Ctrl+Enter</span>
       </div>
     </div>
 
-    <!-- Output -->
-    <div class="output-container" role="log" aria-live="polite" aria-label="Console de saída">
+    <div class="output-container" role="log" aria-live="polite" aria-label="Saída da execução">
       <div class="output-header">
-        <span class="output-title">📤 Saída</span>
+        <span class="output-title">Saída</span>
         <span
           v-if="isCorrect !== null"
-          class="validation-badge"
+          class="validation-status"
           :class="{ success: isCorrect, error: !isCorrect }"
           role="status"
           aria-live="assertive"
         >
-          {{ isCorrect ? '✓ Correto!' : '✗ Tente novamente' }}
+          <AppIcon :name="isCorrect ? 'check' : 'x'" :size="14" />
+          <span>{{ isCorrect ? 'Correto' : 'Tente novamente' }}</span>
         </span>
       </div>
-      <pre class="output-body">{{ output || 'Clique em "Executar" para ver a saída...' }}</pre>
+      <pre class="output-body">{{ output || 'Execute o código para ver a saída.' }}</pre>
     </div>
   </div>
-</template><style scoped>
+</template>
+
+<style scoped>
 .code-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-lg);
+  gap: var(--spacing-md);
 }
 
 .editor-container {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-bg-tertiary);
+  border: 1px solid var(--color-border-strong);
   overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.editor-container:focus-within {
+  border-color: var(--color-accent);
 }
 
 .editor-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--spacing-sm) var(--spacing-md);
-  background-color: var(--color-bg-tertiary);
-  border-bottom: 1px solid var(--color-bg-secondary);
+  padding: 0.5rem var(--spacing-md);
+  background-color: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .editor-title {
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
 }
 
 .editor-actions {
   display: flex;
-  gap: var(--spacing-xs);
+  gap: 0.25rem;
 }
 
 .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
   background: none;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: var(--spacing-xs);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  opacity: 0.7;
-  transition: opacity var(--transition-fast);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.action-btn:hover {
-  opacity: 1;
-  background-color: var(--color-bg-secondary);
-}
-
-.editor-body {
-  display: flex;
-  flex-direction: column;
+.action-btn:hover,
+.action-btn.active {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-tertiary);
 }
 
 .code-area {
   display: flex;
-  min-height: 200px;
-  max-height: 400px;
+  min-height: 260px;
+  max-height: 460px;
 }
 
 .line-numbers {
   display: flex;
   flex-direction: column;
-  padding: var(--spacing-md) var(--spacing-sm);
+  padding: var(--spacing-md) 0.6rem;
   background-color: var(--color-bg-secondary);
+  border-right: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   line-height: 1.6;
   text-align: right;
   user-select: none;
-  min-width: 40px;
+  min-width: 42px;
 }
 
 .code-input {
   flex: 1;
+  min-width: 0;
   padding: var(--spacing-md);
   background-color: transparent;
   color: var(--color-text-primary);
@@ -331,7 +359,7 @@ const handleTab = (e: KeyboardEvent) => {
   font-size: var(--font-size-sm);
   line-height: 1.6;
   border: none;
-  resize: none;
+  resize: vertical;
   outline: none;
   white-space: pre;
   overflow: auto;
@@ -339,16 +367,19 @@ const handleTab = (e: KeyboardEvent) => {
 
 .hints-panel {
   padding: var(--spacing-md);
-  background-color: rgba(245, 158, 11, 0.1);
-  border-top: 1px solid var(--color-warning);
+  background-color: var(--color-bg-secondary);
+  border-top: 1px solid var(--color-border);
+  border-left: 2px solid var(--color-warning);
 }
 
 .hint-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--spacing-sm);
-  font-size: var(--font-size-sm);
+  gap: var(--spacing-sm);
+  margin-bottom: 0.35rem;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--color-warning);
 }
 
@@ -360,15 +391,25 @@ const handleTab = (e: KeyboardEvent) => {
 
 .editor-footer {
   display: flex;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md);
-  border-top: 1px solid var(--color-bg-tertiary);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0.65rem var(--spacing-md);
+  background-color: var(--color-bg-secondary);
+  border-top: 1px solid var(--color-border);
+}
+
+.shortcut-hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
 .output-container {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
   overflow: hidden;
 }
 
@@ -376,30 +417,32 @@ const handleTab = (e: KeyboardEvent) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--spacing-sm) var(--spacing-md);
-  background-color: var(--color-bg-tertiary);
-  border-bottom: 1px solid var(--color-bg-secondary);
+  padding: 0.45rem var(--spacing-md);
+  background-color: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .output-title {
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
 }
 
-.validation-badge {
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--radius-full);
+.validation-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
-.validation-badge.success {
-  background-color: rgba(16, 185, 129, 0.2);
-  color: var(--color-success);
+.validation-status.success {
+  color: var(--color-accent);
 }
 
-.validation-badge.error {
-  background-color: rgba(239, 68, 68, 0.2);
+.validation-status.error {
   color: var(--color-error);
 }
 
@@ -409,10 +452,18 @@ const handleTab = (e: KeyboardEvent) => {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   line-height: 1.6;
-  min-height: 100px;
-  max-height: 200px;
+  min-height: 92px;
+  max-height: 220px;
   overflow: auto;
   color: var(--color-text-secondary);
   background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+@media (max-width: 768px) {
+  .shortcut-hint {
+    display: none;
+  }
 }
 </style>

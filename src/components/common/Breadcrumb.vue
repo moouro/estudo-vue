@@ -21,6 +21,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { MODULES_CONFIG } from '@/config'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 /**
  * Interface para item do breadcrumb
@@ -129,10 +130,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
           :to="item.to"
           class="breadcrumb-link"
         >
-          <!-- Ícone de home no primeiro item -->
-          <span v-if="index === 0 && showHomeIcon" class="breadcrumb-icon">
-            🏠
-          </span>
+          <AppIcon v-if="index === 0 && showHomeIcon" name="home" :size="15" />
           {{ item.label }}
         </router-link>
 

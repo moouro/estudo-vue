@@ -45,26 +45,10 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'expert',
     title: 'Expert Vue',
-    description: 'Complete todos os 4 módulos',
+    description: 'Complete todos os módulos Vue',
     icon: '🎓',
     category: 'completion',
     points: 100,
-  },
-  {
-    id: 'iniciante-js',
-    title: 'Iniciante JavaScript',
-    description: 'Complete o módulo de JavaScript',
-    icon: '📜',
-    category: 'progress',
-    points: 25,
-  },
-  {
-    id: 'mestre-ts',
-    title: 'Mestre TypeScript',
-    description: 'Complete o módulo de TypeScript',
-    icon: '🔷',
-    category: 'progress',
-    points: 25,
   },
   {
     id: 'vue-iniciante',

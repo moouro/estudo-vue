@@ -1,75 +1,58 @@
 /* ============================================
-   DESIGN SYSTEM - Vue Learning Platform
-
-   Este arquivo define o sistema de design da aplicação.
-
-   CONCEITOS IMPORTANTES:
-
-   1. CSS VARIABLES (Custom Properties):
-      Variáveis reutilizáveis definidas com --nome
-      Acessadas com var(--nome)
-
-   2. TEMA CLARO/ESCURO:
-      Usamos classes no <html> para mudar todas as cores
-      .theme-dark e .theme-light
-
-   3. BEM-LIKE NAMING:
-      Classes descritivas como .btn-primary, .card-header
-
+   DESIGN SYSTEM — Estudo Vue
+   Direção: DESIGN.md
+   Neutros puros + verde Vue como acento único.
+   Sem gradientes decorativos, brilho ou sombras coloridas.
    ============================================ */
 
-/* ---------- CSS Variables - Tema Escuro (Padrão) ---------- */
+/* ---------- Tokens — Tema Escuro (Padrão) ---------- */
 :root,
 .theme-dark {
-  /* Cores Primárias (não mudam com o tema) */
-  --color-primary: #6366f1;
-  --color-primary-light: #818cf8;
-  --color-primary-dark: #4f46e5;
-
-  /* Cores de Fundo - TEMA ESCURO */
-  --color-bg-primary: #0f0f1a;
-  --color-bg-secondary: #1a1a2e;
-  --color-bg-tertiary: #25253d;
-  --color-bg-card: #16162a;
-  --color-bg-hover: #2a2a4a;
-
-  /* Cores de Texto - TEMA ESCURO */
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-
-  /* Cores de Estado (não mudam com o tema) */
-  --color-success: #10b981;
-  --color-success-bg: rgba(16, 185, 129, 0.1);
-  --color-warning: #f59e0b;
-  --color-warning-bg: rgba(245, 158, 11, 0.1);
-  --color-error: #ef4444;
-  --color-error-bg: rgba(239, 68, 68, 0.1);
-  --color-info: #3b82f6;
-  --color-info-bg: rgba(59, 130, 246, 0.1);
-
-  /* Cores de Módulos (não mudam com o tema) */
-  --color-javascript: #f7df1e;
-  --color-typescript: #3178c6;
-  --color-vue: #42b883;
-
-  /* Gradientes */
-  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  --gradient-javascript: linear-gradient(135deg, #f7df1e 0%, #f0c000 100%);
-  --gradient-typescript: linear-gradient(135deg, #3178c6 0%, #235a9e 100%);
-  --gradient-vue: linear-gradient(135deg, #42b883 0%, #35495e 100%);
-
-  /* Sombras - TEMA ESCURO */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
+  /* Fundos neutros (grafite/zinco sem matiz roxo) */
+  --color-bg-primary: #0f1112;
+  --color-bg-secondary: #15181a;
+  --color-bg-card: #181b1e;
+  --color-bg-tertiary: #202428;
+  --color-bg-hover: #282d32;
 
   /* Bordas */
-  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border: #2a2f35;
+  --color-border-strong: #3a4149;
 
-  /* Espaçamentos */
+  /* Texto — contraste AA/AAA */
+  --color-text-primary: #f3f5f6;
+  --color-text-secondary: #b9c1c9;
+  --color-text-muted: #939da8;
+
+  /* Acento único: Verde Vue */
+  --color-accent: #42b883;
+  --color-accent-hover: #4ec892;
+  --color-accent-subtle: rgba(66, 184, 131, 0.12);
+  --color-accent-fg: #0b1410;
+
+  /* Aliases semânticos (compatibilidade com componentes existentes) */
+  --color-primary: #42b883;
+  --color-primary-light: #42b883;
+  --color-primary-dark: #33996b;
+  --color-vue: #42b883;
+  --color-vue-text: #42b883;
+
+  /* Estados funcionais */
+  --color-success: #42b883;
+  --color-success-bg: rgba(66, 184, 131, 0.12);
+  --color-warning: #e0a63b;
+  --color-warning-bg: rgba(224, 166, 59, 0.12);
+  --color-error: #e56464;
+  --color-error-bg: rgba(229, 100, 100, 0.12);
+  --color-info: #8a99a8;
+  --color-info-bg: rgba(138, 153, 168, 0.12);
+
+  /* Sombras neutras (sem cor) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.42);
+
+  /* Espaçamento */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
@@ -78,8 +61,8 @@
   --spacing-2xl: 3rem;
 
   /* Tipografia */
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Fira Code', 'Consolas', monospace;
+  --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -87,61 +70,77 @@
   --font-size-lg: 1.125rem;
   --font-size-xl: 1.25rem;
   --font-size-2xl: 1.5rem;
-  --font-size-3xl: 2rem;
-  --font-size-4xl: 2.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
 
-  /* Bordas */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  /* Raios */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
   --radius-full: 9999px;
 
   /* Transições */
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 350ms ease;
+  --transition-fast: 140ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 280ms ease;
 
   /* Layout */
-  --sidebar-width: 280px;
-  --header-height: 64px;
-  --content-max-width: 1200px;
+  --sidebar-width: 268px;
+  --header-height: 56px;
+  --content-max-width: 960px;
 }
 
-/* ---------- CSS Variables - Tema Claro ---------- */
+/* ---------- Tokens — Tema Claro (desenhado, não invertido) ---------- */
 .theme-light {
-  /* Cores de Fundo - TEMA CLARO */
-  --color-bg-primary: #f8fafc;
-  --color-bg-secondary: #ffffff;
-  --color-bg-tertiary: #f1f5f9;
+  --color-bg-primary: #f6f7f6;
+  --color-bg-secondary: #eef0ef;
   --color-bg-card: #ffffff;
-  --color-bg-hover: #e2e8f0;
+  --color-bg-tertiary: #e6eae8;
+  --color-bg-hover: #dce2df;
 
-  /* Cores de Texto - TEMA CLARO */
-  --color-text-primary: #1e293b;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
+  --color-border: #d5dce0;
+  --color-border-strong: #b8c2c8;
 
-  /* Sombras - TEMA CLARO */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
-  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.2);
+  --color-text-primary: #14181a;
+  --color-text-secondary: #3b444b;
+  --color-text-muted: #556068;
 
-  /* Bordas */
-  --color-border: rgba(0, 0, 0, 0.1);
+  /* Verde Vue mais fechado para contraste AA no claro */
+  --color-accent: #1b7a52;
+  --color-accent-hover: #156241;
+  --color-accent-subtle: rgba(27, 122, 82, 0.1);
+  --color-accent-fg: #ffffff;
+
+  --color-primary: #1b7a52;
+  --color-primary-light: #1b7a52;
+  --color-primary-dark: #156241;
+  --color-vue: #1b7a52;
+  --color-vue-text: #1b7a52;
+
+  --color-success: #1b7a52;
+  --color-success-bg: rgba(27, 122, 82, 0.1);
+  --color-warning: #8f5f06;
+  --color-warning-bg: rgba(143, 95, 6, 0.1);
+  --color-error: #b3261e;
+  --color-error-bg: rgba(179, 38, 30, 0.08);
+  --color-info: #4b5563;
+  --color-info-bg: rgba(75, 85, 99, 0.1);
+
+  --shadow-sm: 0 1px 2px rgba(20, 24, 26, 0.06);
+  --shadow-md: 0 4px 12px rgba(20, 24, 26, 0.08);
+  --shadow-lg: 0 12px 28px rgba(20, 24, 26, 0.14);
 }
 
-/* ---------- Transições de Tema ---------- */
+/* ---------- Transição suave ao alternar tema ---------- */
 .theme-transitioning,
 .theme-transitioning *,
 .theme-transitioning *::before,
 .theme-transitioning *::after {
   transition:
-    background-color 0.3s ease,
-    color 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease !important;
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease !important;
 }
 
 /* ---------- Reset & Base ---------- */
@@ -155,7 +154,6 @@
 
 html {
   font-size: 16px;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -169,35 +167,42 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---------- Typography ---------- */
+/* ---------- Foco visível global ---------- */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Tipografia ---------- */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-  line-height: 1.3;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--color-text-primary);
+  letter-spacing: -0.015em;
 }
 
 h1 {
-  font-size: var(--font-size-4xl);
-}
-h2 {
   font-size: var(--font-size-3xl);
 }
-h3 {
+h2 {
   font-size: var(--font-size-2xl);
 }
-h4 {
+h3 {
   font-size: var(--font-size-xl);
 }
-h5 {
+h4 {
   font-size: var(--font-size-lg);
 }
-h6 {
+h5 {
   font-size: var(--font-size-md);
+}
+h6 {
+  font-size: var(--font-size-sm);
 }
 
 p {
@@ -206,13 +211,13 @@ p {
 }
 
 a {
-  color: var(--color-primary-light);
+  color: var(--color-accent);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-accent-hover);
 }
 
 code {
@@ -220,7 +225,7 @@ code {
   background-color: var(--color-bg-tertiary);
   padding: 0.125rem 0.375rem;
   border-radius: var(--radius-sm);
-  font-size: 0.9em;
+  font-size: 0.875em;
 }
 
 pre {
@@ -228,10 +233,11 @@ pre {
   background-color: var(--color-bg-tertiary);
   padding: var(--spacing-md);
   border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   overflow-x: auto;
 }
 
-/* ---------- Utility Classes ---------- */
+/* ---------- Utilitários ---------- */
 .container {
   max-width: var(--content-max-width);
   margin: 0 auto;
@@ -291,71 +297,97 @@ pre {
   color: var(--color-error);
 }
 
-/* ---------- Button Styles ---------- */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Botões ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-lg);
-  font-size: var(--font-size-md);
-  font-weight: 500;
+  padding: 0.55rem 1rem;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
   border-radius: var(--radius-md);
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition-base);
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-primary {
-  background: var(--gradient-primary);
-  color: white;
-  box-shadow: var(--shadow-md);
+  background-color: var(--color-accent);
+  color: var(--color-accent-fg);
 }
 
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-glow);
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+  color: var(--color-accent-fg);
 }
 
 .btn-secondary {
   background-color: var(--color-bg-tertiary);
   color: var(--color-text-primary);
-  border: 1px solid var(--color-bg-tertiary);
+  border-color: var(--color-border);
 }
 
-.btn-secondary:hover {
-  background-color: var(--color-bg-secondary);
-  border-color: var(--color-primary);
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-bg-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 .btn-success {
-  background: var(--gradient-success);
-  color: white;
+  background-color: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+
+.btn-success:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
+.btn-danger {
+  background-color: var(--color-error);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  opacity: 0.92;
 }
 
 .btn-sm {
-  padding: var(--spacing-xs) var(--spacing-md);
-  font-size: var(--font-size-sm);
+  padding: 0.4rem 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .btn-lg {
-  padding: var(--spacing-md) var(--spacing-xl);
-  font-size: var(--font-size-lg);
+  padding: 0.7rem 1.25rem;
+  font-size: var(--font-size-md);
 }
 
-/* ---------- Card Styles ---------- */
+/* ---------- Cards ---------- */
 .card {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
   padding: var(--spacing-lg);
-  transition: all var(--transition-base);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .card:hover {
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-glow);
-  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
 }
 
 .card-header {
@@ -363,7 +395,7 @@ pre {
 }
 
 .card-title {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   font-weight: 600;
   margin-bottom: var(--spacing-xs);
 }
@@ -373,65 +405,50 @@ pre {
   font-size: var(--font-size-sm);
 }
 
-/* ---------- Input Styles ---------- */
+/* ---------- Inputs ---------- */
 .input {
   width: 100%;
   padding: var(--spacing-sm) var(--spacing-md);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-family: inherit;
   color: var(--color-text-primary);
   background-color: var(--color-bg-tertiary);
-  border: 1px solid var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  border-color: var(--color-accent);
 }
 
-/* ---------- Badge Styles ---------- */
+/* ---------- Badges ---------- */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: var(--spacing-xs) var(--spacing-sm);
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  border-radius: var(--radius-full);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.01em;
 }
 
-.badge-javascript {
-  background-color: rgba(247, 223, 30, 0.2);
-  color: var(--color-javascript);
-}
-
-.badge-typescript {
-  background-color: rgba(49, 120, 198, 0.2);
-  color: var(--color-typescript);
-}
-
-.badge-vue {
-  background-color: rgba(66, 184, 131, 0.2);
-  color: var(--color-vue);
-}
-
+.badge-vue,
 .badge-success {
-  background-color: rgba(16, 185, 129, 0.2);
-  color: var(--color-success);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
 }
 
 .badge-warning {
-  background-color: rgba(245, 158, 11, 0.2);
+  background-color: var(--color-warning-bg);
   color: var(--color-warning);
 }
 
-/* ---------- Progress Bar ---------- */
+/* ---------- Barra de Progresso ---------- */
 .progress-bar {
-  height: 8px;
+  height: 6px;
   background-color: var(--color-bg-tertiary);
   border-radius: var(--radius-full);
   overflow: hidden;
@@ -439,12 +456,44 @@ pre {
 
 .progress-bar-fill {
   height: 100%;
-  background: var(--gradient-primary);
+  background-color: var(--color-accent);
   border-radius: var(--radius-full);
   transition: width var(--transition-slow);
 }
 
-/* ---------- Animation Classes ---------- */
+/* ---------- Acessibilidade ---------- */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--spacing-md);
+  z-index: 1000;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: var(--spacing-md);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Transições discretas ---------- */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -454,37 +503,8 @@ pre {
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .animate-fade-in {
-  animation: fadeIn var(--transition-base) ease-out;
-}
-
-.animate-slide-up {
-  animation: slideUp var(--transition-slow) ease-out;
-}
-
-.animate-pulse {
-  animation: pulse 2s ease-in-out infinite;
+  animation: fadeIn var(--transition-fast) ease-out;
 }
 
 /* ---------- Scrollbar ---------- */
@@ -494,151 +514,32 @@ pre {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-primary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-bg-tertiary);
+  background: var(--color-border-strong);
   border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: var(--color-text-muted);
 }
 
-/* ---------- Selection ---------- */
+/* ---------- Seleção ---------- */
 ::selection {
-  background-color: var(--color-primary);
-  color: white;
+  background-color: var(--color-accent-subtle);
+  color: var(--color-text-primary);
 }
 
-/* ---------- Animações Adicionais ---------- */
-
-/* Animação de progressbar */
-@keyframes progressFill {
-  from {
-    transform: scaleX(0);
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.progress-bar-animated {
-  animation: progressFill 0.5s ease-out;
-  transform-origin: left;
-}
-
-/* Bounce suave para botões */
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-.animate-bounce-once {
-  animation: bounce 0.5s ease-out;
-}
-
-/* Shake para erros */
-@keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  10%,
-  30%,
-  50%,
-  70%,
-  90% {
-    transform: translateX(-5px);
-  }
-  20%,
-  40%,
-  60%,
-  80% {
-    transform: translateX(5px);
-  }
-}
-
-.animate-shake {
-  animation: shake 0.5s ease-out;
-}
-
-/* Glow effect para conquistas */
-@keyframes glow {
-  0%,
-  100% {
-    box-shadow: 0 0 5px var(--color-primary);
-  }
-  50% {
-    box-shadow:
-      0 0 20px var(--color-primary),
-      0 0 30px var(--color-primary-light);
-  }
-}
-
-.animate-glow {
-  animation: glow 2s ease-in-out infinite;
-}
-
-/* Scale up para cards */
-.card-hover-scale {
-  transition:
-    transform var(--transition-base),
-    box-shadow var(--transition-base);
-}
-
-.card-hover-scale:hover {
-  transform: scale(1.02);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-}
-
-/* Spin para loading */
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* Slide in from sides */
-@keyframes slideInLeft {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft var(--transition-base) ease-out;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight var(--transition-base) ease-out;
 }

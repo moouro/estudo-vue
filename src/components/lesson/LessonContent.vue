@@ -2,6 +2,7 @@
 import type { LessonContent as LessonContentType } from '../../types'
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
+import AppIcon from '@/components/common/AppIcon.vue'
 
 defineProps<{
   content: LessonContentType[]
@@ -20,42 +21,37 @@ const highlightCode = (code: string, language = 'javascript') => {
 
 <template>
   <div class="lesson-content">
-    <div 
-      v-for="item in content" 
-      :key="item.id" 
+    <div
+      v-for="item in content"
+      :key="item.id"
       class="content-block"
       :class="`content-${item.type}`"
     >
-      <!-- Texto normal -->
       <div v-if="item.type === 'text'" class="text-block" v-html="item.content" />
-      
-      <!-- Bloco de código -->
+
       <div v-else-if="item.type === 'code'" class="code-block">
         <div class="code-header">
           <span class="code-language">{{ item.language || 'javascript' }}</span>
         </div>
         <pre><code v-html="highlightCode(item.content, item.language)" /></pre>
       </div>
-      
-      <!-- Exemplo interativo -->
+
       <div v-else-if="item.type === 'example'" class="example-block">
         <div class="example-header">
-          <span class="example-icon">📌</span>
+          <AppIcon name="code" :size="14" />
           <span>Exemplo</span>
         </div>
         <pre><code v-html="highlightCode(item.content)" /></pre>
       </div>
-      
-      <!-- Dica -->
-      <div v-else-if="item.type === 'tip'" class="tip-block">
-        <span class="tip-icon">💡</span>
-        <div class="tip-content" v-html="item.content" />
+
+      <div v-else-if="item.type === 'tip'" class="callout tip-block">
+        <AppIcon name="info" :size="16" class="callout-icon tip-icon" />
+        <div class="callout-body" v-html="item.content" />
       </div>
-      
-      <!-- Aviso -->
-      <div v-else-if="item.type === 'warning'" class="warning-block">
-        <span class="warning-icon">⚠️</span>
-        <div class="warning-content" v-html="item.content" />
+
+      <div v-else-if="item.type === 'warning'" class="callout warning-block">
+        <AppIcon name="alert" :size="16" class="callout-icon warning-icon" />
+        <div class="callout-body" v-html="item.content" />
       </div>
     </div>
   </div>
@@ -69,25 +65,31 @@ const highlightCode = (code: string, language = 'javascript') => {
 }
 
 .content-block {
-  line-height: 1.8;
+  line-height: 1.75;
+  min-width: 0;
 }
 
 .text-block {
   color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
 }
 
 .text-block :deep(h2) {
   font-size: var(--font-size-xl);
   color: var(--color-text-primary);
   margin-top: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
 }
 
 .text-block :deep(h3) {
   font-size: var(--font-size-lg);
   color: var(--color-text-primary);
   margin-top: var(--spacing-md);
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.text-block :deep(p:last-child) {
+  margin-bottom: 0;
 }
 
 .text-block :deep(strong) {
@@ -97,144 +99,181 @@ const highlightCode = (code: string, language = 'javascript') => {
 
 .text-block :deep(code) {
   background-color: var(--color-bg-tertiary);
-  padding: 0.125rem 0.375rem;
+  padding: 0.1rem 0.35rem;
   border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
   font-family: var(--font-mono);
-  font-size: 0.9em;
-  color: var(--color-primary-light);
+  font-size: 0.875em;
+  color: var(--color-text-primary);
 }
 
 .text-block :deep(ul),
 .text-block :deep(ol) {
-  margin: var(--spacing-md) 0;
-  padding-left: var(--spacing-xl);
+  margin: var(--spacing-sm) 0 var(--spacing-md);
+  padding-left: var(--spacing-lg);
 }
 
 .text-block :deep(li) {
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: 0.35rem;
 }
 
-.code-block {
+.code-block,
+.example-block {
   border-radius: var(--radius-md);
   overflow: hidden;
-  background-color: var(--color-bg-tertiary);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
 }
 
-.code-header {
-  padding: var(--spacing-xs) var(--spacing-md);
+.example-block {
+  border-left: 2px solid var(--color-accent);
+}
+
+.code-header,
+.example-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem var(--spacing-md);
   background-color: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-bg-primary);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .code-language {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  font-family: var(--font-mono);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.code-block pre {
+.example-header {
+  color: var(--color-accent);
+}
+
+.code-block pre,
+.example-block pre {
   margin: 0;
   padding: var(--spacing-md);
   overflow-x: auto;
   background: transparent;
+  border: none;
+  border-radius: 0;
 }
 
-.code-block code {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  line-height: 1.6;
-  background: transparent;
-  padding: 0;
-}
-
-/* Highlight.js colors */
-.code-block :deep(.hljs-keyword) { color: #c792ea; }
-.code-block :deep(.hljs-string) { color: #c3e88d; }
-.code-block :deep(.hljs-number) { color: #f78c6c; }
-.code-block :deep(.hljs-function) { color: #82aaff; }
-.code-block :deep(.hljs-title) { color: #82aaff; }
-.code-block :deep(.hljs-params) { color: #f8fafc; }
-.code-block :deep(.hljs-comment) { color: #676e95; font-style: italic; }
-.code-block :deep(.hljs-built_in) { color: #ffcb6b; }
-.code-block :deep(.hljs-literal) { color: #ff5370; }
-
-.example-block {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background-color: rgba(99, 102, 241, 0.1);
-  border: 1px solid var(--color-primary);
-}
-
-.example-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-md);
-  background-color: rgba(99, 102, 241, 0.2);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  color: var(--color-primary-light);
-}
-
-.example-icon {
-  font-size: 1rem;
-}
-
-.example-block pre {
-  margin: 0;
-  padding: var(--spacing-md);
-  background: transparent;
-}
-
+.code-block code,
 .example-block code {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   line-height: 1.6;
   background: transparent;
   padding: 0;
+  color: var(--color-text-primary);
+}
+
+/* Syntax highlight — tema escuro */
+.code-block :deep(.hljs-keyword),
+.example-block :deep(.hljs-keyword) {
+  color: #56d39c;
+}
+.code-block :deep(.hljs-string),
+.example-block :deep(.hljs-string) {
+  color: #d4e8b4;
+}
+.code-block :deep(.hljs-number),
+.example-block :deep(.hljs-number) {
+  color: #f0b67f;
+}
+.code-block :deep(.hljs-function),
+.code-block :deep(.hljs-title),
+.example-block :deep(.hljs-function),
+.example-block :deep(.hljs-title) {
+  color: #9ec5ff;
+}
+.code-block :deep(.hljs-comment),
+.example-block :deep(.hljs-comment) {
+  color: #8f9aa5;
+  font-style: italic;
+}
+.code-block :deep(.hljs-built_in),
+.example-block :deep(.hljs-built_in) {
+  color: #e6cf8b;
+}
+.code-block :deep(.hljs-literal),
+.example-block :deep(.hljs-literal) {
+  color: #f0a1a1;
+}
+
+/* Syntax highlight — tema claro (AA) */
+:global(.theme-light) .code-block :deep(.hljs-keyword),
+:global(.theme-light) .example-block :deep(.hljs-keyword) {
+  color: #166534;
+}
+:global(.theme-light) .code-block :deep(.hljs-string),
+:global(.theme-light) .example-block :deep(.hljs-string) {
+  color: #3f6212;
+}
+:global(.theme-light) .code-block :deep(.hljs-number),
+:global(.theme-light) .example-block :deep(.hljs-number) {
+  color: #9a3412;
+}
+:global(.theme-light) .code-block :deep(.hljs-function),
+:global(.theme-light) .code-block :deep(.hljs-title),
+:global(.theme-light) .example-block :deep(.hljs-function),
+:global(.theme-light) .example-block :deep(.hljs-title) {
+  color: #1e40af;
+}
+:global(.theme-light) .code-block :deep(.hljs-comment),
+:global(.theme-light) .example-block :deep(.hljs-comment) {
+  color: #556068;
+}
+:global(.theme-light) .code-block :deep(.hljs-built_in),
+:global(.theme-light) .example-block :deep(.hljs-built_in) {
+  color: #854d0e;
+}
+:global(.theme-light) .code-block :deep(.hljs-literal),
+:global(.theme-light) .example-block :deep(.hljs-literal) {
+  color: #991b1b;
+}
+
+/* Callouts */
+.callout {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-left-width: 2px;
 }
 
 .tip-block {
-  display: flex;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md);
-  border-radius: var(--radius-md);
-  background-color: rgba(16, 185, 129, 0.1);
-  border: 1px solid var(--color-success);
+  border-left-color: var(--color-accent);
 }
 
 .tip-icon {
-  font-size: 1.25rem;
-  flex-shrink: 0;
-}
-
-.tip-content {
-  color: var(--color-text-secondary);
-}
-
-.tip-content :deep(strong) {
-  color: var(--color-success);
+  color: var(--color-accent);
 }
 
 .warning-block {
-  display: flex;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md);
-  border-radius: var(--radius-md);
-  background-color: rgba(245, 158, 11, 0.1);
-  border: 1px solid var(--color-warning);
+  border-left-color: var(--color-warning);
 }
 
 .warning-icon {
-  font-size: 1.25rem;
-  flex-shrink: 0;
+  color: var(--color-warning);
 }
 
-.warning-content {
+.callout-icon {
+  margin-top: 0.2rem;
+}
+
+.callout-body {
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
-.warning-content :deep(strong) {
-  color: var(--color-warning);
+.callout-body :deep(strong) {
+  color: var(--color-text-primary);
 }
 </style>

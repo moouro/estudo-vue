@@ -99,17 +99,17 @@ describe('validators', () => {
    * Validação de módulos
    */
   describe('isValidModuleId', () => {
-    it('deve validar IDs de módulos corretos', () => {
-      expect(isValidModuleId('javascript')).toBe(true)
-      expect(isValidModuleId('typescript')).toBe(true)
+    it('deve validar apenas IDs de módulos Vue', () => {
       expect(isValidModuleId('vue-basics')).toBe(true)
       expect(isValidModuleId('vue-ecosystem')).toBe(true)
     })
 
-    it('deve rejeitar IDs inválidos', () => {
+    it('deve rejeitar módulos removidos (JS/TS) e IDs inválidos', () => {
+      expect(isValidModuleId('javascript')).toBe(false)
+      expect(isValidModuleId('typescript')).toBe(false)
       expect(isValidModuleId('python')).toBe(false)
       expect(isValidModuleId('')).toBe(false)
-      expect(isValidModuleId('JAVASCRIPT')).toBe(false)
+      expect(isValidModuleId('VUE-BASICS')).toBe(false)
     })
   })
 })
