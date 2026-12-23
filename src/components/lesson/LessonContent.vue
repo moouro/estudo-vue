@@ -2,6 +2,8 @@
 import type { LessonContent as LessonContentType } from '../../types'
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
+import typescript from 'highlight.js/lib/languages/typescript'
+import xml from 'highlight.js/lib/languages/xml'
 import AppIcon from '@/components/common/AppIcon.vue'
 
 defineProps<{
@@ -9,12 +11,33 @@ defineProps<{
 }>()
 
 hljs.registerLanguage('javascript', javascript)
+hljs.registerLanguage('typescript', typescript)
+hljs.registerLanguage('xml', xml)
+
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 
 const highlightCode = (code: string, language = 'javascript') => {
+  const normalized = language.toLowerCase()
+  const lang =
+    normalized === 'html' || normalized === 'vue'
+      ? 'xml'
+      : normalized === 'ts'
+        ? 'typescript'
+        : normalized === 'js'
+          ? 'javascript'
+          : normalized
+
   try {
-    return hljs.highlight(code, { language }).value
+    if (hljs.getLanguage(lang)) {
+      return hljs.highlight(code, { language: lang }).value
+    }
+    return escapeHtml(code)
   } catch {
-    return code
+    return escapeHtml(code)
   }
 }
 </script>
@@ -41,7 +64,7 @@ const highlightCode = (code: string, language = 'javascript') => {
           <AppIcon name="code" :size="14" />
           <span>Exemplo</span>
         </div>
-        <pre><code v-html="highlightCode(item.content)" /></pre>
+        <pre><code v-html="highlightCode(item.content, item.language)" /></pre>
       </div>
 
       <div v-else-if="item.type === 'tip'" class="callout tip-block">
@@ -204,6 +227,16 @@ const highlightCode = (code: string, language = 'javascript') => {
 .example-block :deep(.hljs-literal) {
   color: #f0a1a1;
 }
+.code-block :deep(.hljs-name),
+.code-block :deep(.hljs-tag),
+.example-block :deep(.hljs-name),
+.example-block :deep(.hljs-tag) {
+  color: #56d39c;
+}
+.code-block :deep(.hljs-attr),
+.example-block :deep(.hljs-attr) {
+  color: #9ec5ff;
+}
 
 /* Syntax highlight — tema claro (AA) */
 :global(.theme-light) .code-block :deep(.hljs-keyword),
@@ -235,6 +268,16 @@ const highlightCode = (code: string, language = 'javascript') => {
 :global(.theme-light) .code-block :deep(.hljs-literal),
 :global(.theme-light) .example-block :deep(.hljs-literal) {
   color: #991b1b;
+}
+:global(.theme-light) .code-block :deep(.hljs-name),
+:global(.theme-light) .code-block :deep(.hljs-tag),
+:global(.theme-light) .example-block :deep(.hljs-name),
+:global(.theme-light) .example-block :deep(.hljs-tag) {
+  color: #166534;
+}
+:global(.theme-light) .code-block :deep(.hljs-attr),
+:global(.theme-light) .example-block :deep(.hljs-attr) {
+  color: #1e40af;
 }
 
 /* Callouts */
