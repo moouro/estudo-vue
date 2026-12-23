@@ -52,7 +52,7 @@ watch(
       </button>
       <router-link to="/" class="mobile-brand">
         <span class="mobile-brand-mark" aria-hidden="true" />
-        <span>Estudo Vue</span>
+        <span>Vue na Prática</span>
       </router-link>
     </div>
 

@@ -1,4 +1,4 @@
-# Estudo Vue — direção de design
+# Vue na Prática — direção de design
 
 Plataforma pessoal de estudos de Vue 3, em português, para aprender na
 prática: lição curta, exercício no editor, projeto por seção, progresso salvo

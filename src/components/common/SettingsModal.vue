@@ -39,7 +39,7 @@ const exportProgress = () => {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `estudo-vue-progresso-${new Date().toISOString().split('T')[0]}.json`
+  a.download = `vue-na-pratica-progresso-${new Date().toISOString().split('T')[0]}.json`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
@@ -223,7 +223,7 @@ const closeModal = () => {
           <section class="settings-section">
             <h3>Sobre</h3>
             <p class="section-note">
-              Estudo Vue — plataforma pessoal de estudos de Vue 3. Sem conta e sem servidor.
+              Vue na Prática — plataforma pessoal de estudos de Vue 3. Sem conta e sem servidor.
             </p>
           </section>
         </div>

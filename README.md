@@ -1,17 +1,16 @@
-# 🚀 Vue Learning Platform
+# Vue na Prática
 
-Plataforma interativa de estudos pessoais para dominar JavaScript, TypeScript e Vue.js de forma progressiva.
+Plataforma pessoal de estudos de Vue 3, em português: lições curtas, exercícios no editor e projetos por seção, com progresso salvo no navegador. Sem conta e sem servidor.
 
-## 📋 Sobre o Projeto
+## Sobre o Projeto
 
-Projeto privado desenvolvido para aprendizado individual das tecnologias do ecossistema JavaScript/Vue. A plataforma oferece:
+Grade exclusivamente Vue 3 para quem já tem base sólida em HTML, CSS, JavaScript e TypeScript:
 
-- 📚 **4 Módulos** de aprendizado progressivo
-- ✏️ **Exercícios interativos** com editor de código ao vivo
-- 🎯 **Projetos práticos** em cada seção
-- 📋 **Quizzes** para fixação de conceitos
-- 📊 **Tracking de progresso** com persistência local
-- 🎨 **Tema claro/escuro** com preferência salva
+- 2 módulos (Vue 3 Fundamentos e Ecossistema Vue), 18 seções, 54 exercícios e 18 projetos
+- Exercícios no navegador com editor de código e validação imediata
+- Quizzes por módulo
+- Progresso salvo localmente no navegador (exportável e importável em JSON)
+- Tema claro e escuro com preferência salva
 
 ## 🛠️ Tecnologias Utilizadas
 

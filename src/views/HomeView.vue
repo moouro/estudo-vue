@@ -121,7 +121,7 @@ const formatIndex = (index: number) => String(index + 1).padStart(2, '0')
   <div class="study-home">
     <!-- Cabeçalho direto -->
     <header class="home-header">
-      <h1>Estudo Vue</h1>
+      <h1>Vue na Prática</h1>
       <p class="home-lead">
         Reatividade, componentes, Router e Pinia no navegador. Progresso salvo localmente, sem conta e sem servidor.
       </p>

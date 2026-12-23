@@ -1,6 +1,6 @@
 {
-  "name": "Estudo Vue",
-  "short_name": "Estudo Vue",
+  "name": "Vue na Prática",
+  "short_name": "Vue na Prática",
   "description": "Plataforma pessoal de estudos de Vue 3 na prática",
   "start_url": "/",
   "display": "standalone",

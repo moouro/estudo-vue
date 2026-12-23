@@ -194,7 +194,7 @@ const closeSettings = () => {
     <div class="sidebar-header">
       <router-link to="/" class="brand" @click="emit('close')">
         <span class="brand-mark" aria-hidden="true" />
-        <span class="brand-text">Estudo Vue</span>
+        <span class="brand-text">Vue na Prática</span>
       </router-link>
 
       <button
