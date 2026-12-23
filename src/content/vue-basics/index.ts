@@ -426,6 +426,269 @@ watch([preco, quantidade, desconto], () => {
 </template>`,
       },
     },
+    {
+      id: 'reatividade-avancada',
+      title: 'Reatividade avançada',
+      description:
+        'watchEffect, cleanup de efeitos, shallowRef, readonly, toRef/toValue, markRaw, effectScope e nextTick',
+      content: [
+        {
+          id: 'rea-watch-effect',
+          type: 'text',
+          content: `<h2>watchEffect versus watch e cleanup</h2>
+<p><code>watch</code> exige fonte explícita e entrega valor novo/anterior. <code>watchEffect</code> executa na hora e rastreia automaticamente toda dependência reativa lida de forma síncrona (não rastreia leituras após um <code>await</code>). Para cancelar timers ou requisições antes da próxima execução, use <code>onCleanup</code> ou <code>onWatcherCleanup</code> (Vue 3.5+).</p>`,
+        },
+        {
+          id: 'rea-watch-code',
+          type: 'code',
+          language: 'ts',
+          content: `import { onWatcherCleanup, ref, watchEffect } from 'vue'
+
+const termo = ref('')
+const resultados = ref<string[]>([])
+
+watchEffect(() => {
+  const q = termo.value.trim()
+  if (!q) {
+    resultados.value = []
+    return
+  }
+
+  const controller = new AbortController()
+  onWatcherCleanup(() => controller.abort())
+
+  fetch(\`/api/busca?q=\${encodeURIComponent(q)}\`, { signal: controller.signal })
+    .then((r) => r.json())
+    .then((dados) => {
+      resultados.value = dados
+    })
+    .catch((err) => {
+      if (err.name !== 'AbortError') throw err
+    })
+})`,
+        },
+        {
+          id: 'rea-shallow-readonly',
+          type: 'text',
+          content: `<h2>shallowRef, shallowReactive, readonly e markRaw</h2>
+<ul>
+  <li><code>shallowRef</code> / <code>shallowReactive</code>: só tornam reativo o nível de topo (<code>.value</code> ou propriedades diretas). Reduzem custo de proxy em listas grandes ou objetos imutáveis trocados por inteiro.</li>
+  <li><code>readonly(obj)</code>: devolve um proxy somente leitura para proteger estado interno exposto por stores ou composables.</li>
+  <li><code>markRaw(instancia)</code>: marca um objeto (ex.: instância de mapa, gráfico ou cliente externo) para o Vue nunca envolvê-lo em Proxy.</li>
+</ul>`,
+        },
+        {
+          id: 'rea-to-helpers',
+          type: 'code',
+          language: 'ts',
+          content: `import { reactive, toRef, toRefs, toValue, type MaybeRefOrGetter } from 'vue'
+
+const estado = reactive({ pagina: 1, limite: 20 })
+const pagina = toRef(estado, 'pagina') // mantém vínculo reativo
+const { limite } = toRefs(estado) // desestruturação sem perder reatividade
+
+function normalizar(entrada: MaybeRefOrGetter<string>): string {
+  return toValue(entrada).trim().toLowerCase()
+}`,
+        },
+        {
+          id: 'rea-scope-nexttick',
+          type: 'code',
+          language: 'ts',
+          content: `import { effectScope, nextTick, onScopeDispose, ref, watch } from 'vue'
+
+// effectScope agrupa efeitos para descarte manual (útil fora de componentes)
+const scope = effectScope()
+scope.run(() => {
+  const contador = ref(0)
+  const stop = watch(contador, () => {})
+  onScopeDispose(stop)
+})
+scope.stop()
+
+// nextTick aguarda o lote atual de atualizações ser aplicado ao DOM
+async function focarAposMostrar(el: HTMLInputElement | null, visivel: { value: boolean }) {
+  visivel.value = true
+  await nextTick()
+  el?.focus()
+}`,
+        },
+        {
+          id: 'rea-tip',
+          type: 'tip',
+          content: `<strong>Sobre o ciclo de atualização:</strong> o Vue agrupa múltiplas mutações síncronas em um único flush de DOM via microtask. Por isso, ler <code>scrollHeight</code> ou focar um input recém-mostrado exige <code>await nextTick()</code>.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-rea-1',
+          title: 'Implementar toValue',
+          description:
+            'Escreva meuToValue(entrada) que resolve: função getter (chama e retorna), objeto com chave value (retorna entrada.value) ou valor direto.',
+          initialCode: `function meuToValue(entrada) {
+  // Trate função, objeto { value } e primitivo
+}
+
+console.log(meuToValue(() => 'getter'), meuToValue({ value: 'ref' }), meuToValue('direto'))`,
+          solution: `function meuToValue(entrada) {
+  if (typeof entrada === 'function') return entrada()
+  if (entrada && typeof entrada === 'object' && 'value' in entrada) return entrada.value
+  return entrada
+}
+
+console.log(meuToValue(() => 'getter'), meuToValue({ value: 'ref' }), meuToValue('direto'))`,
+          hints: [
+            'Cheque typeof entrada === "function" primeiro.',
+            'Depois verifique se é objeto não-nulo com "value" in entrada.',
+          ],
+          validation: {
+            type: 'output',
+            expected: 'getter ref direto',
+          },
+        },
+        {
+          id: 'ex-rea-2',
+          title: 'Cleanup antes de re-executar efeito',
+          description:
+            'Complete criarExecutor(efeito) garantindo que a função de cleanup retornada pela execução anterior rode antes da próxima.',
+          initialCode: `function criarExecutor(efeito) {
+  let cleanup = null
+  return function (valor) {
+    // Execute cleanup anterior se existir e salve o novo
+  }
+}
+
+const log = []
+const run = criarExecutor((v) => {
+  log.push('start:' + v)
+  return () => log.push('stop:' + v)
+})
+run(1)
+run(2)
+console.log(log.join(','))`,
+          solution: `function criarExecutor(efeito) {
+  let cleanup = null
+  return function (valor) {
+    if (cleanup) cleanup()
+    cleanup = efeito(valor)
+  }
+}
+
+const log = []
+const run = criarExecutor((v) => {
+  log.push('start:' + v)
+  return () => log.push('stop:' + v)
+})
+run(1)
+run(2)
+console.log(log.join(','))`,
+          hints: ['Chame if (cleanup) cleanup() antes de executar efeito(valor).'],
+          validation: {
+            type: 'output',
+            expected: 'start:1,stop:1,start:2',
+          },
+        },
+        {
+          id: 'ex-rea-3',
+          title: 'Batching de atualizações',
+          description:
+            'Escreva agendarFlush(fila, tarefa) que só adiciona a tarefa se ainda não estiver na fila, simulando o batching do Vue.',
+          initialCode: `function agendarFlush(fila, tarefa) {
+  // Evite duplicar tarefa na fila e retorne fila.length
+}
+
+const fila = []
+agendarFlush(fila, 'render')
+console.log(agendarFlush(fila, 'render'))`,
+          solution: `function agendarFlush(fila, tarefa) {
+  if (!fila.includes(tarefa)) {
+    fila.push(tarefa)
+  }
+  return fila.length
+}
+
+const fila = []
+agendarFlush(fila, 'render')
+console.log(agendarFlush(fila, 'render'))`,
+          hints: ['Use if (!fila.includes(tarefa)) fila.push(tarefa).'],
+          validation: {
+            type: 'output',
+            expected: '1',
+          },
+        },
+      ],
+      project: {
+        id: 'busca-watcheffect-cleanup',
+        title: 'Busca com watchEffect, Cleanup e nextTick',
+        description:
+          'Composable de busca com cancelamento automático de requisições antigas e foco pós-flush',
+        objectives: [
+          'Aceitar termo como MaybeRefOrGetter<string> usando toValue()',
+          'Usar watchEffect + onWatcherCleanup para abortar o fetch anterior',
+          'Expor resultados como readonly() e evitar proxy profundo com shallowRef()',
+          'Rolar a lista para o topo após await nextTick()',
+        ],
+        starterCode: `import { onWatcherCleanup, readonly, shallowRef, toValue, watchEffect, type MaybeRefOrGetter } from 'vue'
+
+export function useBusca(termo: MaybeRefOrGetter<string>) {
+  const itens = shallowRef<string[]>([])
+  const carregando = shallowRef(false)
+
+  // Configure watchEffect com AbortController e cleanup
+
+  return { itens: readonly(itens), carregando: readonly(carregando) }
+}`,
+        hints: [
+          'Leia const q = toValue(termo).trim() de forma síncrona no início do watchEffect.',
+          'Registre onWatcherCleanup(() => controller.abort()) antes do fetch.',
+        ],
+        solution: `import { onWatcherCleanup, readonly, shallowRef, toValue, watchEffect, type MaybeRefOrGetter } from 'vue'
+
+export function useBusca(termo: MaybeRefOrGetter<string>) {
+  const itens = shallowRef<string[]>([])
+  const carregando = shallowRef(false)
+  const erro = shallowRef<string | null>(null)
+
+  watchEffect(() => {
+    const q = toValue(termo).trim()
+    if (!q) {
+      itens.value = []
+      erro.value = null
+      carregando.value = false
+      return
+    }
+
+    const controller = new AbortController()
+    onWatcherCleanup(() => controller.abort())
+
+    carregando.value = true
+    erro.value = null
+
+    fetch(\`/api/busca?q=\${encodeURIComponent(q)}\`, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(\`HTTP \${res.status}\`)
+        return res.json() as Promise<string[]>
+      })
+      .then((data) => {
+        itens.value = data
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return
+        erro.value = err instanceof Error ? err.message : 'Erro na busca'
+      })
+      .finally(() => {
+        carregando.value = false
+      })
+  })
+
+  return {
+    itens: readonly(itens),
+    carregando: readonly(carregando),
+    erro: readonly(erro),
+  }
+}`,
+      },
+    },
 
     // SEÇÃO 3: LIFECYCLE HOOKS
     {
@@ -2802,6 +3065,27 @@ function remover(id: number) {
         correctAnswer: 1,
         explanation:
           'Com inheritAttrs: false, você controla manualmente onde aplicar $attrs usando v-bind="$attrs" ou useAttrs().',
+      },
+      {
+        id: 'q19',
+        question: 'Qual utilitário do Vue garante que o DOM já refletiu o lote de alterações reativas?',
+        options: ['markRaw()', 'toRef()', 'nextTick()', 'shallowRef()'],
+        correctAnswer: 2,
+        explanation:
+          'nextTick() resolve após o flush das atualizações pendentes de DOM na microtask atual.',
+      },
+      {
+        id: 'q20',
+        question: 'Para que serve markRaw(instancia)?',
+        options: [
+          'Converter um ref em computed',
+          'Impedir que o Vue envolva um objeto externo em Proxy reativo',
+          'Expor uma variável como global no app',
+          'Executar um watcher apenas uma vez',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'markRaw evita overhead e quebras em instâncias de bibliotecas externas (ex.: mapas, editores ou gráficos).',
       },
     ],
   },
