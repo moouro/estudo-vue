@@ -1382,6 +1382,302 @@ const produtosFiltrados = computed(() => {
       },
     },
     {
+      id: 'template-eventos-estilos',
+      title: 'Template, eventos e estilos',
+      description:
+        'Expressões em template, class/style binding, key em listas, modificadores de evento e escopo CSS em SFC',
+      content: [
+        {
+          id: 'tpl-expr',
+          type: 'text',
+          content: `<h2>Interpolação e expressões</h2>
+<p>Bigodes <code>{{ }}</code> e atributos <code>v-bind</code> aceitam apenas <strong>uma expressão</strong> JavaScript (retorna valor). Declarações como <code>if</code>, <code>for</code> ou atribuições não são permitidas; lógica com vários passos vai para <code>computed</code>.</p>`,
+        },
+        {
+          id: 'tpl-class-style',
+          type: 'code',
+          language: 'html',
+          content: `<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+const ativo = ref(true)
+const erro = ref(false)
+const progresso = ref(65)
+
+const classesBotao = computed(() => [
+  'btn',
+  { 'is-ativo': ativo.value, 'is-erro': erro.value },
+])
+</script>
+
+<template>
+  <!-- Objeto e array podem ser combinados em :class e :style -->
+  <button :class="classesBotao" :style="[{ width: progresso + '%' }, { opacity: erro ? 0.6 : 1 }]">
+    {{ ativo ? 'Ativo' : 'Inativo' }}
+  </button>
+</template>`,
+        },
+        {
+          id: 'tpl-key',
+          type: 'warning',
+          content: `<strong>Por que index quebra v-for:</strong> usar o índice como <code>:key</code> associa o estado do DOM (inputs, foco, seleção, transições) à posição, não ao registro. Ao inserir ou remover um item no início, o Vue reaproveita o nó errado. Use sempre um <code>id</code> estável (revise o básico na seção Diretivas).`,
+        },
+        {
+          id: 'tpl-v-if-show',
+          type: 'text',
+          content: `<h2>v-if versus v-show e modificadores de evento</h2>
+<p><code>v-if</code> monta e desmonta o componente (bom para áreas raras ou com custo de setup). <code>v-show</code> apenas alterna <code>display: none</code> (bom para abas e painéis que trocam toda hora).</p>`,
+        },
+        {
+          id: 'tpl-events-code',
+          type: 'code',
+          language: 'html',
+          content: `<template>
+  <form @submit.prevent="enviar">
+    <input
+      @keydown.enter.prevent="adicionar"
+      @keydown.esc="limpar"
+      @keydown.ctrl.enter="enviar"
+    />
+    <!-- .stop evita propagação; .once dispara só na primeira vez -->
+    <button type="button" @click.stop.once="registrarAbertura">Abrir</button>
+  </form>
+
+  <!-- .passive melhora fluidez em scroll/touch (não chama preventDefault) -->
+  <div class="rolavel" @scroll.passive="medirScroll" />
+</template>`,
+        },
+        {
+          id: 'tpl-styles',
+          type: 'code',
+          language: 'html',
+          content: `<template>
+  <div :class="$style.caixa">
+    <p class="texto">CSS Module isolado</p>
+  </div>
+</template>
+
+<!-- Escopo automático via atributo data-v-xxx -->
+<style scoped>
+.card :deep(.titulo-filho) {
+  font-weight: 600;
+}
+</style>
+
+<!-- Classes geradas com hash único acessadas em $style -->
+<style module>
+.caixa {
+  border: 1px solid var(--color-border);
+}
+</style>`,
+        },
+        {
+          id: 'tpl-tip',
+          type: 'tip',
+          content: `<strong>:deep() com moderação:</strong> ele alcança elementos de componentes filhos dentro de <code>&lt;style scoped&gt;</code>, útil para estilizar HTML injetado via <code>v-html</code> ou bibliotecas externas. Para componentes seus, prefira props ou slots.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-tpl-1',
+          title: 'Montar classes condicionais',
+          description:
+            'Escreva montarClasses(base, flags) retornando uma string com a classe base seguida pelas chaves truthy de flags separadas por espaço.',
+          initialCode: `function montarClasses(base, flags) {
+  // Retorne ex.: "btn is-ativo"
+}
+
+console.log(montarClasses('btn', { 'is-ativo': true, 'is-erro': false, 'is-foco': true }))`,
+          solution: `function montarClasses(base, flags) {
+  const extras = Object.keys(flags).filter((k) => Boolean(flags[k]))
+  return [base, ...extras].join(' ')
+}
+
+console.log(montarClasses('btn', { 'is-ativo': true, 'is-erro': false, 'is-foco': true }))`,
+          hints: [
+            'Use Object.keys(flags).filter(...) para manter apenas chaves com valor truthy.',
+            'Junte base e extras com .join(" ").',
+          ],
+          validation: {
+            type: 'output',
+            expected: 'btn is-ativo is-foco',
+          },
+        },
+        {
+          id: 'ex-tpl-2',
+          title: 'Simular modificador .once',
+          description:
+            'Complete comOnce(fn) para que fn seja executada apenas na primeira chamada.',
+          initialCode: `function comOnce(fn) {
+  let executado = false
+  return function () {
+    // Execute fn apenas uma vez
+  }
+}
+
+let cont = 0
+const abrir = comOnce(() => { cont++ })
+abrir()
+abrir()
+abrir()
+console.log('cont:', cont)`,
+          solution: `function comOnce(fn) {
+  let executado = false
+  return function () {
+    if (executado) return
+    executado = true
+    fn()
+  }
+}
+
+let cont = 0
+const abrir = comOnce(() => { cont++ })
+abrir()
+abrir()
+abrir()
+console.log('cont:', cont)`,
+          hints: ['Retorne cedo se executado for true e defina executado = true antes de chamar fn().'],
+          validation: {
+            type: 'output',
+            expected: 'cont: 1',
+          },
+        },
+        {
+          id: 'ex-tpl-3',
+          title: 'Chaves únicas em v-for',
+          description:
+            'Implemente temChavesUnicas(itens) verificando se todos os objetos possuem id distinto.',
+          initialCode: `function temChavesUnicas(itens) {
+  // Compare o tamanho de um Set de ids com itens.length
+}
+
+console.log(temChavesUnicas([{ id: 'a' }, { id: 'b' }]))`,
+          solution: `function temChavesUnicas(itens) {
+  return new Set(itens.map((item) => item.id)).size === itens.length
+}
+
+console.log(temChavesUnicas([{ id: 'a' }, { id: 'b' }]))`,
+          hints: ['Use new Set(itens.map((item) => item.id)).size.'],
+          validation: {
+            type: 'function',
+            expected: true,
+            testCases: [
+              { input: [[{ id: 'a' }, { id: 'b' }]], expected: true, description: 'IDs únicos' },
+              { input: [[{ id: 'a' }, { id: 'a' }]], expected: false, description: 'ID duplicado' },
+            ],
+          },
+        },
+      ],
+      project: {
+        id: 'lista-filtravel-teclado',
+        title: 'Lista Filtrável com Estado e Teclado',
+        description:
+          'Lista com filtro por texto, classes dinâmicas de estado, estilos scoped e atalhos .enter/.esc',
+        objectives: [
+          'v-for com :key por id estável (sem índice)',
+          ':class em objeto/array marcando item ativo e concluído',
+          'Atalho Enter para adicionar item e Esc para limpar a busca',
+          'Estilos em <style scoped> e uma classe de destaque em <style module>',
+        ],
+        starterCode: `<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+interface Tarefa {
+  id: number
+  texto: string
+  feita: boolean
+}
+
+const busca = ref('')
+const nova = ref('')
+const tarefas = ref<Tarefa[]>([
+  { id: 1, texto: 'Revisar :class', feita: false },
+  { id: 2, texto: 'Testar .esc na busca', feita: true },
+])
+
+const filtradas = computed(() =>
+  tarefas.value.filter((t) => t.texto.toLowerCase().includes(busca.value.trim().toLowerCase()))
+)
+</script>`,
+        hints: [
+          'Use @keydown.enter.prevent="adicionar" no input de nova tarefa.',
+          'Use @keydown.esc="busca = \'\'" no campo de filtro.',
+        ],
+        solution: `<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+interface Tarefa {
+  id: number
+  texto: string
+  feita: boolean
+}
+
+const busca = ref('')
+const nova = ref('')
+let proximoId = 3
+const tarefas = ref<Tarefa[]>([
+  { id: 1, texto: 'Revisar :class', feita: false },
+  { id: 2, texto: 'Testar .esc na busca', feita: true },
+])
+
+const filtradas = computed(() => {
+  const termo = busca.value.trim().toLowerCase()
+  return termo
+    ? tarefas.value.filter((t) => t.texto.toLowerCase().includes(termo))
+    : tarefas.value
+})
+
+function adicionar() {
+  const texto = nova.value.trim()
+  if (!texto) return
+  tarefas.value.push({ id: proximoId++, texto, feita: false })
+  nova.value = ''
+}
+</script>
+
+<template>
+  <section class="lista-wrap">
+    <input v-model="busca" placeholder="Filtrar (Esc limpa)" @keydown.esc="busca = ''" />
+    <input
+      v-model="nova"
+      placeholder="Nova tarefa (Enter adiciona)"
+      @keydown.enter.prevent="adicionar"
+    />
+
+    <ul>
+      <li
+        v-for="item in filtradas"
+        :key="item.id"
+        :class="[$style.item, { 'is-feita': item.feita }]"
+        @click="item.feita = !item.feita"
+      >
+        {{ item.texto }}
+      </li>
+    </ul>
+  </section>
+</template>
+
+<style scoped>
+.lista-wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+.is-feita {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+</style>
+
+<style module>
+.item {
+  cursor: pointer;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+</style>`,
+      },
+    },
+    {
       id: 'formularios-v-model',
       title: 'Formulários com v-model',
       description:
@@ -2237,6 +2533,27 @@ defineExpose({ focar: () => botao.value?.focus() })
         correctAnswer: 1,
         explanation:
           'InjectionKey<T> cria um Symbol tipado que sincroniza o tipo entre provide() e inject().',
+      },
+      {
+        id: 'q15',
+        question: 'Por que usar :key com índice do array em v-for pode quebrar listas editáveis?',
+        options: [
+          'Porque o Vue não aceita números em :key',
+          'Porque o estado do DOM fica ligado à posição em vez do item',
+          'Porque impede o uso de v-if na mesma tela',
+          'Porque desativa o CSS scoped',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Ao reordenar ou remover itens do topo, o Vue reaproveita nós pelo índice e mistura estado interno de inputs ou animações.',
+      },
+      {
+        id: 'q16',
+        question: 'Qual modificador de evento informa ao navegador que preventDefault() não será chamado?',
+        options: ['.stop', '.once', '.passive', '.self'],
+        correctAnswer: 2,
+        explanation:
+          '.passive permite otimizar eventos de rolagem e toque porque o navegador não precisa esperar o handler terminar.',
       },
     ],
   },
