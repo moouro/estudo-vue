@@ -1620,6 +1620,219 @@ function resetar() {
       },
     },
     {
+      id: 'dados-api-autenticacao',
+      title: 'Dados, API e autenticação',
+      description:
+        'Fetch com estados, AbortController, race condition, cache em memória, guard com Pinia e quando usar TanStack Query',
+      content: [
+        {
+          id: 'api-states',
+          type: 'text',
+          content: `<h2>Estados explícitos, cancelamento e race condition</h2>
+<p>Toda leitura assíncrona tem pelo menos três estados visíveis: <code>loading</code>, <code>error</code> e <code>data</code>. Ao trocar um parâmetro rápido (ex.: filtro ou rota <code>/usuarios/:id</code>), uma resposta antiga pode chegar depois da nova e sobrescrever a tela. Resolva com <code>AbortController</code> e um contador de requisição (request id).</p>`,
+        },
+        {
+          id: 'api-composable',
+          type: 'code',
+          language: 'ts',
+          content: `import { ref, type Ref } from 'vue'
+
+const cache = new Map<string, { expiraEm: number; dados: unknown }>()
+
+export function useFetchDados<T>(ttlMs = 30_000) {
+  const dados = ref<T | null>(null) as Ref<T | null>
+  const carregando = ref(false)
+  const erro = ref<string | null>(null)
+
+  let controller: AbortController | null = null
+  let reqAtual = 0
+
+  async function buscar(url: string, ignorarCache = false) {
+    const agora = Date.now()
+    const hit = cache.get(url)
+    if (!ignorarCache && hit && hit.expiraEm > agora) {
+      dados.value = hit.dados as T
+      erro.value = null
+      return
+    }
+
+    controller?.abort()
+    controller = new AbortController()
+    const id = ++reqAtual
+
+    carregando.value = true
+    erro.value = null
+
+    try {
+      const resp = await fetch(url, { signal: controller.signal })
+      if (!resp.ok) throw new Error(\`Erro HTTP \${resp.status}\`)
+      const json = (await resp.json()) as T
+      if (id !== reqAtual) return
+      cache.set(url, { dados: json, expiraEm: Date.now() + ttlMs })
+      dados.value = json
+    } catch (e: unknown) {
+      if (e instanceof Error && e.name === 'AbortError') return
+      if (id === reqAtual) {
+        erro.value = e instanceof Error ? e.message : 'Falha ao carregar dados'
+      }
+    } finally {
+      if (id === reqAtual) carregando.value = false
+    }
+  }
+
+  return { dados, carregando, erro, buscar }
+}`,
+        },
+        {
+          id: 'api-auth-guard',
+          type: 'code',
+          language: 'ts',
+          content: `// authGuard.ts (complementa as seções de Vue Router Guards e Pinia)
+import type { Router } from 'vue-router'
+import { useAuthStore } from '@/stores/authStore'
+
+export function registrarAuthGuard(router: Router) {
+  router.beforeEach((to) => {
+    const auth = useAuthStore()
+    if (to.meta.requiresAuth && !auth.token) {
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+    return true
+  })
+}`,
+        },
+        {
+          id: 'api-tanstack',
+          type: 'tip',
+          content: `<strong>Quando adotar TanStack Query (@tanstack/vue-query):</strong> um composable próprio resolve bem telas simples. Quando o app passar a precisar de invalidação após mutações, deduplicação de requests simultâneos, retry com backoff e refetch ao focar a aba, uma biblioteca dedicada evita reescrever esses edge cases.`,
+        },
+        {
+          id: 'api-warning',
+          type: 'warning',
+          content: `<strong>Guard de rota não substitui autorização no servidor:</strong> esconder rotas no cliente só melhora a navegação. O backend precisa validar o token e as permissões em todo endpoint.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-api-1',
+          title: 'Prevenir race condition com requestId',
+          description:
+            'Escreva deveAplicarResposta(idResposta, idMaisRecente) retornando true apenas quando a resposta pertencer à última requisição iniciada.',
+          initialCode: `function deveAplicarResposta(idResposta, idMaisRecente) {
+  // Retorne boolean
+}
+
+console.log(deveAplicarResposta(1, 2), deveAplicarResposta(2, 2))`,
+          solution: `function deveAplicarResposta(idResposta, idMaisRecente) {
+  return idResposta === idMaisRecente
+}
+
+console.log(deveAplicarResposta(1, 2), deveAplicarResposta(2, 2))`,
+          hints: ['Compare idResposta === idMaisRecente.'],
+          validation: {
+            type: 'output',
+            expected: 'false true',
+          },
+        },
+        {
+          id: 'ex-api-2',
+          title: 'Leitura de cache com TTL',
+          description:
+            'Complete lerCache(entrada, agora) retornando entrada.dados se entrada existir e agora < entrada.expiraEm; caso contrário null.',
+          initialCode: `function lerCache(entrada, agora) {
+  // Verifique existência e validade do TTL
+}
+
+console.log(lerCache({ dados: 'ok', expiraEm: 100 }, 50), lerCache({ dados: 'velho', expiraEm: 100 }, 150))`,
+          solution: `function lerCache(entrada, agora) {
+  if (!entrada || agora >= entrada.expiraEm) return null
+  return entrada.dados
+}
+
+console.log(lerCache({ dados: 'ok', expiraEm: 100 }, 50), lerCache({ dados: 'velho', expiraEm: 100 }, 150))`,
+          hints: ['Retorne null se !entrada ou agora >= entrada.expiraEm.'],
+          validation: {
+            type: 'output',
+            expected: 'ok null',
+          },
+        },
+        {
+          id: 'ex-api-3',
+          title: 'Decisão de guard de autenticação',
+          description:
+            'Implemente decidirRota(requiresAuth, temToken) retornando "permitir" ou "login".',
+          initialCode: `function decidirRota(requiresAuth, temToken) {
+  // Bloqueie apenas quando requiresAuth for true e temToken for false
+}
+
+console.log(decidirRota(true, false), decidirRota(true, true), decidirRota(false, false))`,
+          solution: `function decidirRota(requiresAuth, temToken) {
+  return requiresAuth && !temToken ? 'login' : 'permitir'
+}
+
+console.log(decidirRota(true, false), decidirRota(true, true), decidirRota(false, false))`,
+          hints: ['Use requiresAuth && !temToken ? "login" : "permitir".'],
+          validation: {
+            type: 'output',
+            expected: 'login permitir permitir',
+          },
+        },
+      ],
+      project: {
+        id: 'tela-protegida-fetch-retry',
+        title: 'Tela Protegida com Fetch, Cancelamento e Retry',
+        description:
+          'Rota protegida por guard com carregamento assíncrono, AbortController e retry manual',
+        objectives: [
+          'Proteger a rota com meta.requiresAuth e store Pinia de autenticação',
+          'Exibir estados loading, erro (com botão Tentar novamente) e lista de dados',
+          'Cancelar requisição anterior via AbortController ao trocar parâmetro ou desmontar',
+          'Armazenar resposta válida em Map com TTL de 30s',
+        ],
+        starterCode: `<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useFetchDados } from '@/composables/useFetchDados'
+
+const url = ref('/api/itens?page=1')
+const { dados, carregando, erro, buscar } = useFetchDados<string[]>()
+
+onMounted(() => buscar(url.value))
+</script>`,
+        hints: [
+          'No botão Tentar novamente, chame buscar(url.value, true) para ignorar o cache.',
+          'Em onUnmounted, aborte o AbortController ativo se ainda houver request pendente.',
+        ],
+        solution: `<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useFetchDados } from '@/composables/useFetchDados'
+
+const pagina = ref(1)
+const { dados, carregando, erro, buscar } = useFetchDados<string[]>(30_000)
+
+function carregar(ignorarCache = false) {
+  buscar(\`/api/itens?page=\${pagina.value}\`, ignorarCache)
+}
+
+onMounted(() => carregar())
+</script>
+
+<template>
+  <section>
+    <p v-if="carregando">Carregando...</p>
+
+    <div v-else-if="erro" role="alert">
+      <p>{{ erro }}</p>
+      <button type="button" @click="carregar(true)">Tentar novamente</button>
+    </div>
+
+    <ul v-else-if="dados">
+      <li v-for="item in dados" :key="item">{{ item }}</li>
+    </ul>
+  </section>
+</template>`,
+      },
+    },
+    {
       id: 'projeto-final',
       title: 'Projeto Final Integrado',
       description: 'Combine tudo que aprendeu',
@@ -1859,6 +2072,32 @@ src/
         correctAnswer: 1,
         explanation:
           'app.provide() + InjectionKey<T> mantém tipagem forte e rastreabilidade explícita com inject().',
+      },
+      {
+        id: 'q19',
+        question: 'Qual problema AbortController + contador de requisição resolvem em buscas assíncronas?',
+        options: [
+          'Erro de CSS scoped',
+          'Race condition onde uma resposta antiga sobrescreve uma mais recente',
+          'Tipagem de props',
+          'Tamanho do bundle',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Cancelar a chamada anterior e checar o request id evita exibir dados desatualizados após troca rápida de parâmetros.',
+      },
+      {
+        id: 'q20',
+        question: 'Um navigation guard com token no frontend substitui a validação no backend?',
+        options: [
+          'Sim, porque o Vue Router bloqueia a URL',
+          'Não, toda autorização real precisa ser validada pelo servidor',
+          'Sim, se o token estiver no Pinia',
+          'Depende do tema claro/escuro',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'O guard apenas melhora a experiência de navegação; qualquer cliente pode chamar a API diretamente.',
       },
     ],
   },
