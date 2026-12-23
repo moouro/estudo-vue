@@ -1401,6 +1401,225 @@ const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
       },
     },
     {
+      id: 'plugins-diretivas-erros',
+      title: 'Plugins, diretivas e erros',
+      description:
+        'Diretivas customizadas, plugins com app.use, errorHandler, onErrorCaptured e app.provide',
+      content: [
+        {
+          id: 'plg-dir',
+          type: 'text',
+          content: `<h2>Diretivas customizadas e plugins</h2>
+<p>Quando você precisa reutilizar manipulação direta de DOM (foco, clique fora, interseção), crie uma diretiva com <code>ObjectDirective</code>. Os hooks principais são <code>created</code>, <code>mounted</code>, <code>updated</code> e <code>beforeUnmount</code>.</p>`,
+        },
+        {
+          id: 'plg-dir-code',
+          type: 'code',
+          language: 'ts',
+          content: `import type { ObjectDirective } from 'vue'
+
+export const vFocus: ObjectDirective<HTMLElement, boolean | undefined> = {
+  mounted(el, binding) {
+    if (binding.value !== false) {
+      el.focus()
+    }
+  },
+}
+
+export const vClickOutside: ObjectDirective<HTMLElement, () => void> = {
+  mounted(el, binding) {
+    const handler = (event: MouseEvent) => {
+      if (!el.contains(event.target as Node)) {
+        binding.value()
+      }
+    }
+    ;(el as HTMLElement & { __outside?: (e: MouseEvent) => void }).__outside = handler
+    document.addEventListener('click', handler)
+  },
+  beforeUnmount(el) {
+    const ref = (el as HTMLElement & { __outside?: (e: MouseEvent) => void }).__outside
+    if (ref) document.removeEventListener('click', ref)
+  },
+}`,
+        },
+        {
+          id: 'plg-plugin-code',
+          type: 'code',
+          language: 'ts',
+          content: `import type { App, InjectionKey, Plugin } from 'vue'
+
+export interface ToastApi {
+  mostrar: (mensagem: string) => void
+}
+
+export const toastKey: InjectionKey<ToastApi> = Symbol('toast')
+
+export const toastPlugin: Plugin<[{ prefixo?: string }?]> = {
+  install(app: App, opcoes = {}) {
+    const prefixo = opcoes.prefixo ?? ''
+    app.provide(toastKey, {
+      mostrar(mensagem: string) {
+        console.log(\`\${prefixo}\${mensagem}\`)
+      },
+    })
+  },
+}
+
+// main.ts: app.use(toastPlugin, { prefixo: '[App] ' })`,
+        },
+        {
+          id: 'plg-errors',
+          type: 'code',
+          language: 'ts',
+          content: `// Global (main.ts): captura erros não tratados em renderização, watchers e hooks
+app.config.errorHandler = (err, instance, info) => {
+  console.error('Erro Vue:', info, err, instance)
+}
+
+// Local (componente fronteira): retorna false para impedir propagação global
+import { onErrorCaptured, ref } from 'vue'
+
+const erro = ref<string | null>(null)
+onErrorCaptured((err) => {
+  erro.value = err instanceof Error ? err.message : 'Falha ao renderizar seção'
+  return false
+})`,
+        },
+        {
+          id: 'plg-warning',
+          type: 'warning',
+          content: `<strong>Evite globalProperties como padrão:</strong> propriedades penduradas em <code>app.config.globalProperties</code> perdem rastreabilidade de origem, exigem module augmentation em TypeScript e não funcionam de forma idiomática com <code>&lt;script setup&gt;</code>. Prefira <code>app.provide</code> com <code>InjectionKey</code> (veja a seção Slots, template refs e provide/inject).`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-plg-1',
+          title: 'Registro de plugin via app.use',
+          description:
+            'Escreva registrarPlugin(app, plugin, opcoes) chamando plugin.install(app, opcoes) e evitando instalar o mesmo plugin duas vezes.',
+          initialCode: `function registrarPlugin(app, plugin, opcoes) {
+  // Guarde plugins instalados em app.instalados (array)
+}
+
+const app = { instalados: [], servicos: {} }
+const p = { install(target, opts) { target.servicos.nome = opts.nome } }
+registrarPlugin(app, p, { nome: 'toast' })
+registrarPlugin(app, p, { nome: 'outro' })
+console.log(app.servicos.nome, app.instalados.length)`,
+          solution: `function registrarPlugin(app, plugin, opcoes) {
+  if (app.instalados.includes(plugin)) return app
+  app.instalados.push(plugin)
+  plugin.install(app, opcoes)
+  return app
+}
+
+const app = { instalados: [], servicos: {} }
+const p = { install(target, opts) { target.servicos.nome = opts.nome } }
+registrarPlugin(app, p, { nome: 'toast' })
+registrarPlugin(app, p, { nome: 'outro' })
+console.log(app.servicos.nome, app.instalados.length)`,
+          hints: ['Verifique app.instalados.includes(plugin) antes de instalar.'],
+          validation: {
+            type: 'output',
+            expected: 'toast 1',
+          },
+        },
+        {
+          id: 'ex-plg-2',
+          title: 'Cadeia de onErrorCaptured',
+          description:
+            'Implemente propagarErro(handlers, erro) executando cada handler na ordem até algum retornar false (para propagação). Retorne true se o erro chegou ao handler global.',
+          initialCode: `function propagarErro(handlers, erro) {
+  // Se algum handler retornar false, pare e retorne false
+}
+
+const chegouGlobal = propagarErro([() => true, () => false, () => true], new Error('x'))
+console.log('global:', chegouGlobal)`,
+          solution: `function propagarErro(handlers, erro) {
+  for (const fn of handlers) {
+    if (fn(erro) === false) return false
+  }
+  return true
+}
+
+const chegouGlobal = propagarErro([() => true, () => false, () => true], new Error('x'))
+console.log('global:', chegouGlobal)`,
+          hints: ['No loop, cheque explicitamente if (fn(erro) === false) return false.'],
+          validation: {
+            type: 'output',
+            expected: 'global: false',
+          },
+        },
+        {
+          id: 'ex-plg-3',
+          title: 'Binding de diretiva com modifiers',
+          description:
+            'Complete deveFocar(binding) retornando false quando binding.value === false; caso contrário true.',
+          initialCode: `function deveFocar(binding) {
+  // Trate binding.value === false
+}
+
+console.log(deveFocar({ value: undefined }), deveFocar({ value: false }))`,
+          solution: `function deveFocar(binding) {
+  return binding.value !== false
+}
+
+console.log(deveFocar({ value: undefined }), deveFocar({ value: false }))`,
+          hints: ['Use comparação estrita binding.value !== false.'],
+          validation: {
+            type: 'output',
+            expected: 'true false',
+          },
+        },
+      ],
+      project: {
+        id: 'diretiva-plugin-erros',
+        title: 'Diretiva v-focus, Plugin de Toast e Fronteira de Erro',
+        description:
+          'Infraestrutura enxuta de app com diretiva customizada, plugin via app.provide e onErrorCaptured',
+        objectives: [
+          'Diretiva v-focus aceitando booleano opcional (v-focus="false")',
+          'Plugin toastPlugin expondo API via app.provide(toastKey, api)',
+          'Componente ErrorBoundary usando onErrorCaptured e botão de tentar novamente',
+          'Fallback global em app.config.errorHandler no main.ts',
+        ],
+        starterCode: `// ErrorBoundary.vue
+<script setup lang="ts">
+import { onErrorCaptured, ref } from 'vue'
+
+const erro = ref<string | null>(null)
+// Registre onErrorCaptured e retorne false
+</script>`,
+        hints: [
+          'Retorne false em onErrorCaptured para evitar que o erro chegue ao errorHandler global.',
+          'Em main.ts, registre app.directive("focus", vFocus) e app.use(toastPlugin).',
+        ],
+        solution: `<!-- ErrorBoundary.vue -->
+<script setup lang="ts">
+import { onErrorCaptured, ref } from 'vue'
+
+const erro = ref<string | null>(null)
+
+onErrorCaptured((err) => {
+  erro.value = err instanceof Error ? err.message : 'Erro inesperado'
+  return false
+})
+
+function resetar() {
+  erro.value = null
+}
+</script>
+
+<template>
+  <div v-if="erro" role="alert">
+    <p>{{ erro }}</p>
+    <button type="button" @click="resetar">Tentar novamente</button>
+  </div>
+  <slot v-else />
+</template>`,
+      },
+    },
+    {
       id: 'projeto-final',
       title: 'Projeto Final Integrado',
       description: 'Combine tudo que aprendeu',
@@ -1614,6 +1833,32 @@ src/
         correctAnswer: 2,
         explanation:
           'useDebounceFn atrasa a execução da função até o usuário pausar a digitação pelo intervalo configurado.',
+      },
+      {
+        id: 'q17',
+        question: 'O que acontece quando um hook onErrorCaptured retorna false?',
+        options: [
+          'Relança o erro imediatamente',
+          'Impede que o erro continue propagando para ancestrais e para app.config.errorHandler',
+          'Desmonta toda a aplicação',
+          'Ignora a função install() do plugin',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Retornar false sinaliza que o erro foi tratado localmente pela fronteira de erro.',
+      },
+      {
+        id: 'q18',
+        question: 'Qual a alternativa recomendada a app.config.globalProperties no Vue 3 com TypeScript?',
+        options: [
+          'Variáveis soltas em window',
+          'app.provide() combinado com InjectionKey<T>',
+          'Múltiplos event buses globais',
+          'Attributes em index.html',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'app.provide() + InjectionKey<T> mantém tipagem forte e rastreabilidade explícita com inject().',
       },
     ],
   },
