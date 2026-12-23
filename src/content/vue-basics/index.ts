@@ -2385,6 +2385,233 @@ defineExpose({ focar: () => botao.value?.focus() })
 </template>`,
       },
     },
+    {
+      id: 'componentes-avancados',
+      title: 'Componentes avançados',
+      description:
+        'Fallthrough attrs, defineAsyncComponent, Teleport, KeepAlive, Transition, Suspense e função h()',
+      content: [
+        {
+          id: 'adv-attrs',
+          type: 'text',
+          content: `<h2>Fallthrough attrs, inheritAttrs e useAttrs</h2>
+<p>Atributos não declarados em <code>defineProps</code> (como <code>class</code>, <code>id</code> ou <code>aria-label</code>) caem automaticamente no elemento raiz único. Quando o componente tem mais de um nó raiz ou o destino é um elemento interno, desative com <code>defineOptions({ inheritAttrs: false })</code> e aplique com <code>v-bind="$attrs"</code> ou <code>useAttrs()</code>.</p>`,
+        },
+        {
+          id: 'adv-attrs-code',
+          type: 'code',
+          language: 'html',
+          content: `<script setup lang="ts">
+import { useAttrs } from 'vue'
+
+defineOptions({ inheritAttrs: false })
+const attrs = useAttrs()
+</script>
+
+<template>
+  <div class="campo-wrap">
+    <input v-bind="attrs" type="text" />
+  </div>
+</template>`,
+        },
+        {
+          id: 'adv-async-teleport',
+          type: 'code',
+          language: 'ts',
+          content: `import { defineAsyncComponent } from 'vue'
+
+// Carrega o chunk apenas quando o componente for renderizado
+const GraficoPesado = defineAsyncComponent({
+  loader: () => import('./GraficoPesado.vue'),
+  delay: 200,
+  timeout: 10000,
+})`,
+        },
+        {
+          id: 'adv-builtin',
+          type: 'text',
+          content: `<h2>Teleport, KeepAlive, Transition e Suspense</h2>
+<ul>
+  <li><code>&lt;Teleport to="body"&gt;</code>: move o DOM de modais e tooltips para fora de ancestrais com <code>overflow: hidden</code> ou <code>z-index</code> conflitante, mantendo o estado lógico no componente pai.</li>
+  <li><code>&lt;KeepAlive :include="['AbaPerfil']" :exclude="['AbaLogs']" :max="3"&gt;</code>: preserva estado de componentes trocados com <code>&lt;component :is="..." /&gt;</code> e dispara <code>onActivated</code>/<code>onDeactivated</code>.</li>
+  <li><code>&lt;Transition name="fade"&gt;</code> e <code>&lt;TransitionGroup tag="ul"&gt;</code>: aplicam classes <code>-enter-from</code>, <code>-enter-active</code>, <code>-leave-to</code> automaticamente em inserção/remoção.</li>
+  <li><code>&lt;Suspense&gt;</code>: exibe <code>#fallback</code> enquanto componentes com <code>async setup()</code> ou assíncronos no <code>#default</code> ainda estão pendentes (recurso experimental do Vue 3).</li>
+</ul>`,
+        },
+        {
+          id: 'adv-h',
+          type: 'example',
+          language: 'ts',
+          content: `import { defineComponent, h } from 'vue'
+
+// h() só entra quando o template não dá conta (ex.: tag dinâmica arbitrária)
+export const Titulo = defineComponent({
+  props: { nivel: { type: Number, required: true } },
+  setup(props, { slots }) {
+    return () => h(\`h\${props.nivel}\`, { class: 'titulo' }, slots.default?.())
+  },
+})`,
+        },
+        {
+          id: 'adv-tip',
+          type: 'tip',
+          content: `<strong>Respeite movimento reduzido:</strong> ao usar <code>Transition</code>/<code>TransitionGroup</code>, mantenha durações curtas e garanta que <code>@media (prefers-reduced-motion: reduce)</code> desative deslocamentos.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-adv-1',
+          title: 'Filtrar fallthrough attrs',
+          description:
+            'Implemente filtrarAttrs(attrs, declaradas) retornando apenas as chaves de attrs que não estão no array declaradas.',
+          initialCode: `function filtrarAttrs(attrs, declaradas) {
+  // Retorne novo objeto sem as props já declaradas
+}
+
+console.log(JSON.stringify(filtrarAttrs({ id: 'campo', label: 'Nome', 'aria-label': 'Busca' }, ['label'])))`,
+          solution: `function filtrarAttrs(attrs, declaradas) {
+  const resultado = {}
+  for (const chave of Object.keys(attrs)) {
+    if (!declaradas.includes(chave)) {
+      resultado[chave] = attrs[chave]
+    }
+  }
+  return resultado
+}
+
+console.log(JSON.stringify(filtrarAttrs({ id: 'campo', label: 'Nome', 'aria-label': 'Busca' }, ['label'])))`,
+          hints: ['Percorra Object.keys(attrs) e copie quando !declaradas.includes(chave).'],
+          validation: {
+            type: 'output',
+            expected: '{"id":"campo","aria-label":"Busca"}',
+          },
+        },
+        {
+          id: 'ex-adv-2',
+          title: 'Cache simples de KeepAlive com max',
+          description:
+            'Complete atualizarCache(cache, nome, max) adicionando nome ao final (movendo se já existir) e descartando o mais antigo se passar de max.',
+          initialCode: `function atualizarCache(cache, nome, max) {
+  // Retorne novo array com tamanho <= max
+}
+
+console.log(atualizarCache(['A', 'B'], 'C', 2).join(','))`,
+          solution: `function atualizarCache(cache, nome, max) {
+  const semAtual = cache.filter((item) => item !== nome)
+  semAtual.push(nome)
+  return semAtual.slice(-max)
+}
+
+console.log(atualizarCache(['A', 'B'], 'C', 2).join(','))`,
+          hints: ['Remova nome com filter, faça push no final e use slice(-max).'],
+          validation: {
+            type: 'output',
+            expected: 'B,C',
+          },
+        },
+        {
+          id: 'ex-adv-3',
+          title: 'Nó virtual simplificado de h()',
+          description:
+            'Escreva criarVNode(tag, props, texto) retornando { tag, props, children: texto } com props padrão {} quando omitido.',
+          initialCode: `function criarVNode(tag, props, texto) {
+  // Retorne o objeto do nó virtual
+}
+
+console.log(JSON.stringify(criarVNode('h2', null, 'Título')))`,
+          solution: `function criarVNode(tag, props, texto) {
+  return { tag, props: props || {}, children: texto }
+}
+
+console.log(JSON.stringify(criarVNode('h2', null, 'Título')))`,
+          hints: ['Use props || {} para garantir um objeto mesmo se props for null/undefined.'],
+          validation: {
+            type: 'output',
+            expected: '{"tag":"h2","props":{},"children":"Título"}',
+          },
+        },
+      ],
+      project: {
+        id: 'modal-teleport-keepalive',
+        title: 'Modal com Teleport, Abas KeepAlive e Lista Animada',
+        description:
+          'Combine Teleport, KeepAlive e TransitionGroup em um único painel interativo',
+        objectives: [
+          'Modal renderizado com <Teleport to="body"> e fechamento por Esc',
+          'Abas usando <component :is="..."> envolvidas por <KeepAlive :max="2">',
+          'Lista com adicionar/remover animada por <TransitionGroup name="lista" tag="ul">',
+          'Um componente de título dinâmico com render function h()',
+        ],
+        starterCode: `<script setup lang="ts">
+import { ref } from 'vue'
+
+const modalAberto = ref(false)
+const abaAtual = ref<'resumo' | 'filtro'>('resumo')
+const itens = ref([{ id: 1, nome: 'Item 1' }])
+</script>`,
+        hints: [
+          'Use :key="item.id" dentro de <TransitionGroup tag="ul">.',
+          'Adicione name="modal" no <Transition> envolvendo o conteúdo do modal dentro do Teleport.',
+        ],
+        solution: `<script setup lang="ts">
+import { ref } from 'vue'
+
+const modalAberto = ref(false)
+const itens = ref([
+  { id: 1, nome: 'Reatividade' },
+  { id: 2, nome: 'Slots' },
+])
+let seq = 3
+
+function adicionar() {
+  itens.value.push({ id: seq, nome: \`Item \${seq}\` })
+  seq++
+}
+
+function remover(id: number) {
+  itens.value = itens.value.filter((i) => i.id !== id)
+}
+</script>
+
+<template>
+  <button type="button" @click="modalAberto = true">Abrir modal</button>
+  <button type="button" @click="adicionar">Adicionar</button>
+
+  <TransitionGroup name="lista" tag="ul">
+    <li v-for="item in itens" :key="item.id">
+      {{ item.nome }}
+      <button type="button" @click="remover(item.id)">Remover</button>
+    </li>
+  </TransitionGroup>
+
+  <Teleport to="body">
+    <Transition name="fade">
+      <div v-if="modalAberto" class="overlay" @click.self="modalAberto = false">
+        <div class="dialog" role="dialog" aria-modal="true">
+          <p>Renderizado fora do fluxo principal.</p>
+          <button type="button" @click="modalAberto = false">Fechar</button>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active,
+.lista-enter-active,
+.lista-leave-active {
+  transition: opacity 0.18s ease;
+}
+.fade-enter-from,
+.fade-leave-to,
+.lista-enter-from,
+.lista-leave-to {
+  opacity: 0;
+}
+</style>`,
+      },
+    },
   ],
 
   quiz: {
@@ -2554,6 +2781,27 @@ defineExpose({ focar: () => botao.value?.focus() })
         correctAnswer: 2,
         explanation:
           '.passive permite otimizar eventos de rolagem e toque porque o navegador não precisa esperar o handler terminar.',
+      },
+      {
+        id: 'q17',
+        question: 'Qual recurso renderiza um modal diretamente dentro de <body> mantendo o estado no componente pai?',
+        options: ['KeepAlive', 'Teleport', 'Suspense', 'TransitionGroup'],
+        correctAnswer: 1,
+        explanation:
+          'Teleport move apenas a saída no DOM para o seletor de destino sem quebrar props, eventos ou provide/inject.',
+      },
+      {
+        id: 'q18',
+        question: 'O que acontece quando usamos defineOptions({ inheritAttrs: false }) em um componente?',
+        options: [
+          'As props declaradas param de funcionar',
+          'O Vue deixa de aplicar automaticamente atributos extras no nó raiz',
+          'O componente é carregado de forma assíncrona',
+          'O CSS scoped vira global',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Com inheritAttrs: false, você controla manualmente onde aplicar $attrs usando v-bind="$attrs" ou useAttrs().',
       },
     ],
   },
