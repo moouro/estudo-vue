@@ -52,7 +52,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'vue-iniciante',
     title: 'Vue Iniciante',
-    description: 'Complete o módulo de Vue Basics',
+    description: 'Complete o módulo de Vue 3 Fundamentos',
     icon: 'layers',
     category: 'progress',
     points: 25,

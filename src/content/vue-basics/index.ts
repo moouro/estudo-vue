@@ -1381,6 +1381,418 @@ const produtosFiltrados = computed(() => {
 </template>`,
       },
     },
+    {
+      id: 'formularios-v-model',
+      title: 'Formulários com v-model',
+      description:
+        'Bind bidirecional em campos nativos, modificadores, defineModel e validação acessível sem biblioteca',
+      content: [
+        {
+          id: 'form-intro',
+          type: 'text',
+          content: `<h2>Campos nativos com v-model</h2>
+<p><code>v-model</code> conecta o estado reativo ao valor do campo e escuta o evento nativo correto para cada controle HTML: <code>input</code> em texto/textarea, <code>change</code> em select, checkbox e radio.</p>`,
+        },
+        {
+          id: 'form-native-code',
+          type: 'code',
+          language: 'html',
+          content: `<script setup lang="ts">
+import { reactive } from 'vue'
+
+interface Cadastro {
+  nome: string
+  bio: string
+  plano: 'basico' | 'pro'
+  aceite: boolean
+  interesses: string[]
+  periodo: 'mensal' | 'anual'
+}
+
+const form = reactive<Cadastro>({
+  nome: '',
+  bio: '',
+  plano: 'basico',
+  aceite: false,
+  interesses: [],
+  periodo: 'mensal',
+})
+</script>
+
+<template>
+  <input v-model="form.nome" type="text" />
+  <textarea v-model="form.bio" />
+
+  <select v-model="form.plano">
+    <option value="basico">Básico</option>
+    <option value="pro">Pro</option>
+  </select>
+
+  <!-- Checkbox único vira boolean -->
+  <input v-model="form.aceite" type="checkbox" />
+
+  <!-- Vários checkboxes com o mesmo array acumulam os values marcados -->
+  <input v-model="form.interesses" type="checkbox" value="router" />
+  <input v-model="form.interesses" type="checkbox" value="pinia" />
+
+  <input v-model="form.periodo" type="radio" value="mensal" />
+  <input v-model="form.periodo" type="radio" value="anual" />
+</template>`,
+        },
+        {
+          id: 'form-modifiers',
+          type: 'text',
+          content: `<h2>Modificadores: .trim, .number e .lazy</h2>
+<ul>
+  <li><code>.trim</code>: remove espaços nas pontas antes de atualizar o ref.</li>
+  <li><code>.number</code>: tenta converter o valor com <code>parseFloat</code>. Em <code>type="number"</code> já faz coerção automática; se a entrada não puder ser convertida, devolve a string original.</li>
+  <li><code>.lazy</code>: troca o evento de atualização de <code>input</code> para <code>change</code> (atualiza ao perder o foco ou confirmar).</li>
+</ul>`,
+        },
+        {
+          id: 'form-modifiers-code',
+          type: 'example',
+          language: 'html',
+          content: `<template>
+  <input v-model.trim="form.nome" type="text" />
+  <input v-model.number="form.idade" type="number" />
+  <input v-model.lazy="form.email" type="email" />
+</template>`,
+        },
+        {
+          id: 'form-definemodel',
+          type: 'text',
+          content: `<h2>v-model em componente customizado com defineModel</h2>
+<p>A partir do Vue 3.4, <code>defineModel</code> substitui o par manual <code>defineProps({ modelValue })</code> + <code>emit('update:modelValue')</code>. A macro devolve um ref sincronizado automaticamente com o pai.</p>`,
+        },
+        {
+          id: 'form-definemodel-code',
+          type: 'code',
+          language: 'html',
+          content: `<!-- CampoTexto.vue -->
+<script setup lang="ts">
+const model = defineModel<string>({ required: true })
+
+defineProps<{
+  id: string
+  label: string
+  erro?: string
+}>()
+</script>
+
+<template>
+  <div>
+    <label :for="id">{{ label }}</label>
+    <input
+      :id="id"
+      v-model="model"
+      :aria-invalid="Boolean(erro)"
+      :aria-describedby="erro ? \`\${id}-erro\` : undefined"
+    />
+    <p v-if="erro" :id="\`\${id}-erro\`" role="alert">{{ erro }}</p>
+  </div>
+</template>`,
+        },
+        {
+          id: 'form-warning',
+          type: 'warning',
+          content: `<strong>Atenção com validação nativa:</strong> coloque <code>novalidate</code> no <code>&lt;form&gt;</code> quando exibir mensagens próprias. Sem isso, o balão nativo do navegador interrompe o <code>@submit.prevent</code> antes da sua função rodar.`,
+        },
+        {
+          id: 'form-validation',
+          type: 'code',
+          language: 'html',
+          content: `<script setup lang="ts">
+import { reactive, ref } from 'vue'
+
+const form = reactive({ nome: '', email: '', aceite: false })
+const erros = reactive<Partial<Record<'nome' | 'email' | 'aceite', string>>>({})
+const enviado = ref(false)
+
+function validar(): boolean {
+  erros.nome = form.nome.trim().length < 2 ? 'Informe pelo menos 2 caracteres.' : undefined
+  erros.email = !form.email.includes('@') ? 'Informe um e-mail válido.' : undefined
+  erros.aceite = !form.aceite ? 'Confirme os termos para continuar.' : undefined
+  return !erros.nome && !erros.email && !erros.aceite
+}
+
+function aoEnviar() {
+  enviado.value = validar()
+}
+</script>
+
+<template>
+  <form novalidate @submit.prevent="aoEnviar">
+    <input
+      id="email"
+      v-model.trim="form.email"
+      type="email"
+      :aria-invalid="Boolean(erros.email)"
+      :aria-describedby="erros.email ? 'email-erro' : undefined"
+    />
+    <p v-if="erros.email" id="email-erro" role="alert">{{ erros.email }}</p>
+    <button type="submit">Enviar</button>
+  </form>
+</template>`,
+        },
+        {
+          id: 'form-tip',
+          type: 'tip',
+          content: `<strong>Modelos nomeados:</strong> passe o nome como primeiro argumento: <code>const titulo = defineModel&lt;string&gt;('titulo')</code>. No pai, use <code>v-model:titulo="post.titulo"</code>.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-form-1',
+          title: 'Simular .trim e .number',
+          description:
+            'Implemente normalizarEntrada(nome, idadeTexto) removendo espaços das pontas do nome e convertendo a idade para número (ou null se vazia/inválida).',
+          initialCode: `function normalizarEntrada(nome, idadeTexto) {
+  // Retorne { nome, idade }
+}
+
+console.log(normalizarEntrada('  Ana  ', '28'))`,
+          solution: `function normalizarEntrada(nome, idadeTexto) {
+  const nomeLimpo = String(nome).trim()
+  const idadeLimpa = String(idadeTexto).trim()
+  const numero = idadeLimpa === '' ? NaN : Number(idadeLimpa)
+  const idade = Number.isNaN(numero) ? null : numero
+  return { nome: nomeLimpo, idade }
+}
+
+console.log(normalizarEntrada('  Ana  ', '28'))`,
+          hints: [
+            'Use String(nome).trim() para limpar o nome.',
+            'Verifique se a string da idade está vazia antes de chamar Number().',
+            'Retorne null quando Number.isNaN(numero) for verdadeiro.',
+          ],
+          validation: {
+            type: 'output',
+            expected: '"idade": 28',
+          },
+        },
+        {
+          id: 'ex-form-2',
+          title: 'Validador de cadastro',
+          description:
+            'Complete validarCadastro(form) para devolver a quantidade de erros encontrados (nome com menos de 2 chars, email sem "@", aceite falso).',
+          initialCode: `function validarCadastro(form) {
+  const erros = {}
+  // Preencha erros.nome, erros.email e erros.aceite
+  return Object.keys(erros).length
+}
+
+const totalErros = validarCadastro({ nome: 'A', email: 'invalido', aceite: false })
+console.log('erros:', totalErros)`,
+          solution: `function validarCadastro(form) {
+  const erros = {}
+  if (!form.nome || form.nome.trim().length < 2) {
+    erros.nome = 'Nome curto'
+  }
+  if (!form.email || !form.email.includes('@')) {
+    erros.email = 'E-mail inválido'
+  }
+  if (!form.aceite) {
+    erros.aceite = 'Aceite obrigatório'
+  }
+  return Object.keys(erros).length
+}
+
+const totalErros = validarCadastro({ nome: 'A', email: 'invalido', aceite: false })
+console.log('erros:', totalErros)`,
+          hints: [
+            'Só adicione a chave em erros quando a regra falhar.',
+            'Use Object.keys(erros).length para contar os campos inválidos.',
+          ],
+          validation: {
+            type: 'function',
+            expected: 3,
+            testCases: [
+              {
+                input: [{ nome: 'A', email: 'invalido', aceite: false }],
+                expected: 3,
+                description: 'Todos os campos inválidos',
+              },
+              {
+                input: [{ nome: 'Ana', email: 'ana@exemplo.com', aceite: true }],
+                expected: 0,
+                description: 'Formulário válido',
+              },
+              {
+                input: [{ nome: 'Ana', email: 'sem-arroba', aceite: true }],
+                expected: 1,
+                description: 'Apenas e-mail inválido',
+              },
+            ],
+          },
+        },
+        {
+          id: 'ex-form-3',
+          title: 'Atributos de acessibilidade por campo',
+          description:
+            'Escreva describedBy(campoId, erro) retornando "<campoId>-erro" quando houver erro ou "" quando estiver válido.',
+          initialCode: `function describedBy(campoId, erro) {
+  // Retorne o id do elemento de erro ou string vazia
+}
+
+console.log(describedBy('email', 'Obrigatório'))`,
+          solution: `function describedBy(campoId, erro) {
+  return erro ? campoId + '-erro' : ''
+}
+
+console.log(describedBy('email', 'Obrigatório'))`,
+          hints: [
+            'Retorne uma string vazia quando erro for falsy.',
+            'Concatene "-erro" ao campoId quando houver mensagem.',
+          ],
+          validation: {
+            type: 'function',
+            expected: 'email-erro',
+            testCases: [
+              { input: ['email', 'Obrigatório'], expected: 'email-erro', description: 'Com erro' },
+              { input: ['email', ''], expected: '', description: 'Sem erro' },
+            ],
+          },
+        },
+      ],
+      project: {
+        id: 'cadastro-validado',
+        title: 'Cadastro com Validação e Resumo',
+        description:
+          'Formulário de cadastro usando v-model, modificadores, componente com defineModel e resumo ao enviar',
+        objectives: [
+          'Campos nome (.trim), e-mail (.lazy), idade (.number), plano (select) e aceite (checkbox)',
+          'Componente reutilizável CampoTexto usando defineModel<string>',
+          'Validação sem biblioteca com erro por campo, novalidate, aria-invalid e aria-describedby',
+          'Resumo somente leitura exibido após envio válido com botão para editar novamente',
+        ],
+        starterCode: `<script setup lang="ts">
+import { reactive, ref } from 'vue'
+
+const form = reactive({
+  nome: '',
+  email: '',
+  idade: null as number | null,
+  plano: 'basico' as 'basico' | 'pro',
+  aceite: false,
+})
+
+const erros = reactive<Record<string, string | undefined>>({})
+const enviado = ref(false)
+
+function enviar() {
+  // Valide os campos e atualize enviado.value
+}
+</script>
+
+<template>
+  <form novalidate @submit.prevent="enviar">
+    <!-- Implemente os campos e as mensagens de erro -->
+  </form>
+</template>`,
+        hints: [
+          'Use :aria-describedby="erros.email ? \'email-erro\' : undefined" para ligar o campo ao erro.',
+          'Exiba o resumo com v-if="enviado" e limpe enviado ao clicar em Editar.',
+        ],
+        solution: `<script setup lang="ts">
+import { reactive, ref } from 'vue'
+
+const form = reactive({
+  nome: '',
+  email: '',
+  idade: null as number | null,
+  plano: 'basico' as 'basico' | 'pro',
+  aceite: false,
+})
+
+const erros = reactive<Record<string, string | undefined>>({})
+const enviado = ref(false)
+
+function enviar() {
+  erros.nome = form.nome.length < 2 ? 'Informe pelo menos 2 caracteres.' : undefined
+  erros.email = !form.email.includes('@') ? 'Informe um e-mail válido.' : undefined
+  erros.idade =
+    form.idade === null || Number.isNaN(form.idade) || form.idade < 18
+      ? 'Idade mínima: 18 anos.'
+      : undefined
+  erros.aceite = !form.aceite ? 'Confirme os termos.' : undefined
+
+  enviado.value = Object.values(erros).every((msg) => !msg)
+}
+</script>
+
+<template>
+  <section v-if="enviado">
+    <h2>Resumo do cadastro</h2>
+    <p>Nome: {{ form.nome }}</p>
+    <p>E-mail: {{ form.email }}</p>
+    <p>Idade: {{ form.idade }}</p>
+    <p>Plano: {{ form.plano }}</p>
+    <button type="button" @click="enviado = false">Editar</button>
+  </section>
+
+  <form v-else novalidate @submit.prevent="enviar">
+    <div>
+      <label for="nome">Nome</label>
+      <input
+        id="nome"
+        v-model.trim="form.nome"
+        :aria-invalid="Boolean(erros.nome)"
+        :aria-describedby="erros.nome ? 'nome-erro' : undefined"
+      />
+      <p v-if="erros.nome" id="nome-erro" role="alert">{{ erros.nome }}</p>
+    </div>
+
+    <div>
+      <label for="email">E-mail</label>
+      <input
+        id="email"
+        v-model.trim.lazy="form.email"
+        type="email"
+        :aria-invalid="Boolean(erros.email)"
+        :aria-describedby="erros.email ? 'email-erro' : undefined"
+      />
+      <p v-if="erros.email" id="email-erro" role="alert">{{ erros.email }}</p>
+    </div>
+
+    <div>
+      <label for="idade">Idade</label>
+      <input
+        id="idade"
+        v-model.number="form.idade"
+        type="number"
+        :aria-invalid="Boolean(erros.idade)"
+        :aria-describedby="erros.idade ? 'idade-erro' : undefined"
+      />
+      <p v-if="erros.idade" id="idade-erro" role="alert">{{ erros.idade }}</p>
+    </div>
+
+    <div>
+      <label for="plano">Plano</label>
+      <select id="plano" v-model="form.plano">
+        <option value="basico">Básico</option>
+        <option value="pro">Pro</option>
+      </select>
+    </div>
+
+    <div>
+      <label>
+        <input
+          v-model="form.aceite"
+          type="checkbox"
+          :aria-invalid="Boolean(erros.aceite)"
+          :aria-describedby="erros.aceite ? 'aceite-erro' : undefined"
+        />
+        Aceito os termos
+      </label>
+      <p v-if="erros.aceite" id="aceite-erro" role="alert">{{ erros.aceite }}</p>
+    </div>
+
+    <button type="submit">Enviar cadastro</button>
+  </form>
+</template>`,
+      },
+    },
   ],
 
   quiz: {
@@ -1477,6 +1889,32 @@ const produtosFiltrados = computed(() => {
         options: ['onMounted', 'onUnmounted', 'onUpdated', 'Não precisa limpar'],
         correctAnswer: 1,
         explanation: 'Sempre limpe side effects no onUnmounted para evitar memory leaks.',
+      },
+      {
+        id: 'q11',
+        question: 'O que defineModel<string>() faz em um componente Vue 3.4+?',
+        options: [
+          'Cria uma store global',
+          'Declara a prop e o evento update:modelValue e devolve um ref sincronizado',
+          'Valida automaticamente campos HTML',
+          'Substitui v-bind em listas',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'defineModel encapsula a prop e o emit do v-model em um único ref bidirecional.',
+      },
+      {
+        id: 'q12',
+        question: 'Qual o efeito do modificador .lazy no v-model de um input de texto?',
+        options: [
+          'Carrega o componente sob demanda',
+          'Atualiza o estado no evento change em vez de input',
+          'Remove espaços das extremidades',
+          'Converte o texto em número',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Com .lazy, o v-model só sincroniza quando ocorre o evento change (ao confirmar ou perder foco).',
       },
     ],
   },

@@ -18,7 +18,7 @@ export const MODULES_CONFIG: ModuleConfig[] = [
     description: vueBasicsModule.description,
     icon: 'layers',
     color: 'vue',
-    topics: ['Composition API', 'Reatividade', 'Ciclo de Vida', 'Props e Eventos'],
+    topics: ['Composition API', 'Reatividade', 'Ciclo de Vida', 'Props e Eventos', 'Formulários'],
     sectionsCount: vueBasicsModule.sections.length,
     exercisesCount: vueBasicsModule.sections.reduce(
       (sum, section) => sum + section.exercises.length,
