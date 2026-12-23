@@ -889,6 +889,245 @@ watch(debouncedSearch, (term) => {
       },
     },
     {
+      id: 'testes-vitest',
+      title: 'Testes com Vitest e Vue Test Utils',
+      description:
+        'Montagem de componentes, eventos, asserções de comportamento e critérios do que testar',
+      content: [
+        {
+          id: 'test-intro',
+          type: 'text',
+          content: `<h2>Testar o contrato público do componente</h2>
+<p>Com Vitest e <code>@vue/test-utils</code>, você monta o componente em um DOM leve (happy-dom ou jsdom), interage como um usuário e verifica o resultado visível ou os eventos emitidos.</p>`,
+        },
+        {
+          id: 'test-mount-code',
+          type: 'code',
+          language: 'ts',
+          content: `import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import BotaoContador from './BotaoContador.vue'
+
+describe('BotaoContador', () => {
+  it('renderiza prop inicial e emite evento ao clicar', async () => {
+    const wrapper = mount(BotaoContador, {
+      props: { inicial: 2 },
+    })
+
+    expect(wrapper.text()).toContain('2')
+
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.text()).toContain('3')
+    expect(wrapper.emitted('update')).toEqual([[3]])
+  })
+})`,
+        },
+        {
+          id: 'test-form-example',
+          type: 'example',
+          language: 'ts',
+          content: `it('mostra erro e liga aria-describedby quando email é inválido', async () => {
+  const wrapper = mount(FormularioCadastro)
+
+  await wrapper.get('#email').setValue('invalido')
+  await wrapper.get('form').trigger('submit')
+
+  const campo = wrapper.get('#email')
+  expect(campo.attributes('aria-invalid')).toBe('true')
+  expect(campo.attributes('aria-describedby')).toBe('email-erro')
+  expect(wrapper.get('#email-erro').text()).toContain('e-mail válido')
+})`,
+        },
+        {
+          id: 'test-scope',
+          type: 'text',
+          content: `<h2>O que testar e o que não testar</h2>
+<ul>
+  <li>Teste: renderização condicional, validação, atributos de acessibilidade, payloads de <code>emit</code> e integração com stores.</li>
+  <li>Não teste: nomes de variáveis internas, valores de <code>ref</code> privados, ordem de hooks ou classes utilitárias cosméticas.</li>
+  <li>Prefira <code>get()</code> quando o elemento precisa existir e <code>find()</code> quando você quer checar ausência (<code>expect(wrapper.find('#erro').exists()).toBe(false)</code>).</li>
+</ul>`,
+        },
+        {
+          id: 'test-warning',
+          type: 'warning',
+          content: `<strong>Esquecer await em trigger/setValue:</strong> atualizações de DOM no Vue são assíncronas. Sempre use <code>await wrapper.get(...).trigger(...)</code> ou <code>await setValue(...)</code> antes de fazer asserções no template.`,
+        },
+        {
+          id: 'test-tip',
+          type: 'tip',
+          content: `<strong>Slots no mount:</strong> passe conteúdo de slot em <code>mount(Card, { slots: { header: '&lt;h2&gt;Título&lt;/h2&gt;' } })</code> para testar composição sem criar um componente wrapper só para o teste.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-test-1',
+          title: 'Asserção de validador',
+          description:
+            'Escreva testarValidador(fn) que executa fn com entrada inválida (deve retornar > 0) e válida (deve retornar 0), retornando true se ambas passarem.',
+          initialCode: `function testarValidador(fn) {
+  // Retorne true se fn({ nome: '', email: 'x' }) > 0 e fn({ nome: 'Ana', email: 'a@b.com' }) === 0
+}
+
+const ok = testarValidador((d) => (!d.nome ? 1 : 0) + (!d.email.includes('@') ? 1 : 0))
+console.log('passou:', ok)`,
+          solution: `function testarValidador(fn) {
+  const invalido = fn({ nome: '', email: 'x' })
+  const valido = fn({ nome: 'Ana', email: 'a@b.com' })
+  return invalido > 0 && valido === 0
+}
+
+const ok = testarValidador((d) => (!d.nome ? 1 : 0) + (!d.email.includes('@') ? 1 : 0))
+console.log('passou:', ok)`,
+          hints: [
+            'Guarde o retorno das duas chamadas em constantes.',
+            'Retorne invalido > 0 && valido === 0.',
+          ],
+          validation: {
+            type: 'output',
+            expected: 'passou: true',
+          },
+        },
+        {
+          id: 'ex-test-2',
+          title: 'Simulador de emitted()',
+          description:
+            'Implemente criarSpyEmit() retornando { emit(nome, payload), emitted(nome) } no mesmo formato de arrays de argumentos do Vue Test Utils.',
+          initialCode: `function criarSpyEmit() {
+  const eventos = {}
+  return {
+    emit(nome, payload) {
+      // Adicione [payload] em eventos[nome]
+    },
+    emitted(nome) {
+      // Retorne eventos[nome]
+    },
+  }
+}
+
+const spy = criarSpyEmit()
+spy.emit('submit', { ok: true })
+console.log(JSON.stringify(spy.emitted('submit')))`,
+          solution: `function criarSpyEmit() {
+  const eventos = {}
+  return {
+    emit(nome, payload) {
+      if (!eventos[nome]) eventos[nome] = []
+      eventos[nome].push([payload])
+    },
+    emitted(nome) {
+      return eventos[nome]
+    },
+  }
+}
+
+const spy = criarSpyEmit()
+spy.emit('submit', { ok: true })
+console.log(JSON.stringify(spy.emitted('submit')))`,
+          hints: [
+            'Inicialize eventos[nome] como [] na primeira emissão.',
+            'Guarde cada emissão como [payload] dentro do array.',
+          ],
+          validation: {
+            type: 'output',
+            expected: '[[{"ok":true}]]',
+          },
+        },
+        {
+          id: 'ex-test-3',
+          title: 'Filtrar asserções de comportamento',
+          description:
+            'Complete contarComportamento(casos) contando apenas os casos com tipo === "comportamento".',
+          initialCode: `function contarComportamento(casos) {
+  // Retorne a quantidade de casos de comportamento
+}
+
+const total = contarComportamento([
+  { nome: 'exibe erro de email', tipo: 'comportamento' },
+  { nome: 'ref interno chama emailRef', tipo: 'interno' },
+  { nome: 'emite submit válido', tipo: 'comportamento' },
+])
+console.log('total:', total)`,
+          solution: `function contarComportamento(casos) {
+  return casos.filter((c) => c.tipo === 'comportamento').length
+}
+
+const total = contarComportamento([
+  { nome: 'exibe erro de email', tipo: 'comportamento' },
+  { nome: 'ref interno chama emailRef', tipo: 'interno' },
+  { nome: 'emite submit válido', tipo: 'comportamento' },
+])
+console.log('total:', total)`,
+          hints: ['Use filter() e leia .length.'],
+          validation: {
+            type: 'output',
+            expected: 'total: 2',
+          },
+        },
+      ],
+      project: {
+        id: 'testes-formulario-cadastro',
+        title: 'Testes do Formulário de Cadastro',
+        description:
+          'Suíte com Vitest e Vue Test Utils cobrindo o formulário da seção Formulários com v-model',
+        objectives: [
+          'Validar erros por campo e atributos aria-invalid e aria-describedby em envio inválido',
+          'Confirmar ausência de mensagens de erro quando o formulário é válido',
+          'Testar preenchimento com setValue, submit com trigger e exibição do resumo',
+          'Garantir que o botão Editar reabre o formulário mantendo os dados preenchidos',
+        ],
+        starterCode: `import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import CadastroForm from './CadastroForm.vue'
+
+describe('CadastroForm', () => {
+  it('exibe erros e aria-describedby ao enviar vazio', async () => {
+    const wrapper = mount(CadastroForm)
+    await wrapper.get('form').trigger('submit')
+    // Adicione as asserções
+  })
+})`,
+        hints: [
+          'Use wrapper.get("#nome").attributes("aria-describedby") para conferir o vínculo com o erro.',
+          'Em checkboxes, use await wrapper.get("input[type=checkbox]").setValue(true).',
+        ],
+        solution: `import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import CadastroForm from './CadastroForm.vue'
+
+describe('CadastroForm', () => {
+  it('exibe erros e aria-describedby ao enviar vazio', async () => {
+    const wrapper = mount(CadastroForm)
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.get('#nome').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('#nome').attributes('aria-describedby')).toBe('nome-erro')
+    expect(wrapper.get('#email').attributes('aria-describedby')).toBe('email-erro')
+    expect(wrapper.get('#idade').attributes('aria-describedby')).toBe('idade-erro')
+  })
+
+  it('exibe resumo quando os dados são válidos e permite editar', async () => {
+    const wrapper = mount(CadastroForm)
+
+    await wrapper.get('#nome').setValue('Ana Silva')
+    await wrapper.get('#email').setValue('ana@exemplo.com')
+    await wrapper.get('#idade').setValue('29')
+    await wrapper.get('#plano').setValue('pro')
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.text()).toContain('Resumo do cadastro')
+    expect(wrapper.text()).toContain('Ana Silva')
+    expect(wrapper.find('form').exists()).toBe(false)
+
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.find('form').exists()).toBe(true)
+  })
+})`,
+      },
+    },
+    {
       id: 'projeto-final',
       title: 'Projeto Final Integrado',
       description: 'Combine tudo que aprendeu',
@@ -1055,6 +1294,32 @@ src/
         options: ['validação imediata', 'delay de execução', 'cache de dados', 'routing'],
         correctAnswer: 1,
         explanation: 'Debounce atrasa execução até parar de receber inputs.',
+      },
+      {
+        id: 'q13',
+        question: 'Por que usamos await antes de wrapper.get("button").trigger("click") no Vue Test Utils?',
+        options: [
+          'Para instalar o plugin Vitest',
+          'Porque o Vue atualiza o DOM de forma assíncrona após eventos',
+          'Para limpar o localStorage',
+          'Porque mount() retorna uma Promise',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'trigger() e setValue() retornam Promises que resolvem após o próximo flush de renderização.',
+      },
+      {
+        id: 'q14',
+        question: 'Qual asserção segue o foco em comportamento público?',
+        options: [
+          'Checar o nome de um ref privado dentro do setup',
+          'Verificar que uma classe CSS interna não mudou',
+          'Confirmar que o erro visível e aria-describedby aparecem após envio inválido',
+          'Contar quantas linhas tem o template',
+        ],
+        correctAnswer: 2,
+        explanation:
+          'Testes de comportamento validam o que o usuário e tecnologias assistivas percebem, não detalhes internos.',
       },
     ],
   },
