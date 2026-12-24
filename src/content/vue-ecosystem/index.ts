@@ -1833,6 +1833,164 @@ onMounted(() => carregar())
       },
     },
     {
+      id: 'performance-build-deploy',
+      title: 'Performance, build e deploy',
+      description:
+        'v-once, v-memo, virtualização, code splitting, variáveis VITE_, build, SPA fallback e leitura do bundle',
+      content: [
+        {
+          id: 'perf-directives',
+          type: 'text',
+          content: `<h2>v-once, v-memo e listas longas</h2>
+<p>Não otimize antes de medir. Quando um profiling apontar custo real de re-renderização, duas diretivas ajudam:</p>
+<ul>
+  <li><code>v-once</code>: renderiza o bloco uma vez e ignora atualizações futuras (útil para cabeçalhos estáticos pesados).</li>
+  <li><code>v-memo="[item.id, selecionados.includes(item.id)]"</code>: só re-renderiza a subárvore se alguma dependência do array mudar.</li>
+  <li><strong>Listas longas (milhares de linhas):</strong> aplique virtualização — renderize apenas a janela visível mais um pequeno <em>overscan</em> acima e abaixo, ajustando o espaçamento com padding ou <code>transform</code>.</li>
+</ul>`,
+        },
+        {
+          id: 'perf-code-splitting',
+          type: 'code',
+          language: 'ts',
+          content: `// Code splitting por rota (complementa a seção Lazy Loading)
+const routes = [
+  {
+    path: '/modulo/:moduleId',
+    component: () => import('@/views/ModuleView.vue'),
+  },
+]
+
+// Variáveis de ambiente no Vite: somente prefixo VITE_ vai para o bundle
+const apiUrl = import.meta.env.VITE_API_URL`,
+        },
+        {
+          id: 'perf-warning',
+          type: 'warning',
+          content: `<strong>Nunca coloque segredos em VITE_*:</strong> tudo que começa com <code>VITE_</code> é injetado em texto puro no JavaScript entregue ao navegador. Chaves privadas ficam no servidor ou em Worker secrets.`,
+        },
+        {
+          id: 'perf-build-deploy',
+          type: 'text',
+          content: `<h2>Build de produção, SPA fallback e leitura do bundle</h2>
+<p>O build roda <code>vue-tsc -b &amp;&amp; vite build</code>: primeiro valida os tipos e depois gera os chunks com hash em <code>dist/assets/</code>. Para leitura real, olhe sempre o tamanho <strong>gzip</strong> (o que realmente trafega na rede) e separe o vendor (cache longo) do código da aplicação.</p>
+<p>Em rotas com History Mode (<code>/pre-requisitos</code>, <code>/modulo/vue-basics/...</code>), o servidor precisa devolver <code>index.html</code> em vez de 404. No Cloudflare Workers isso é configurado em <code>wrangler.jsonc</code> com <code>"not_found_handling": "single-page-application"</code>.</p>`,
+        },
+        {
+          id: 'perf-bundle-example',
+          type: 'example',
+          language: 'ts',
+          content: `// Números reais do build atual de Vue na Prática (antes desta última seção):
+// vue-vendor: 103.81 kB bruto | 40.47 kB gzip (cacheado entre deploys)
+// index:      140.59 kB bruto | 41.53 kB gzip (app + conteúdo das lições)
+// highlight:   20.92 kB bruto |  8.44 kB gzip (syntax highlight)
+// rotas lazy:   1.76 kB a 18.73 kB bruto (carregadas sob demanda)`,
+        },
+        {
+          id: 'perf-tip',
+          type: 'tip',
+          content: `<strong>Oportunidade concreta neste próprio projeto:</strong> o chunk <code>index</code> concentra o conteúdo das lições junto com a inicialização. Carregar cada módulo de conteúdo por dynamic import reduziria ainda mais o JS inicial quando a grade crescer.`,
+        },
+      ],
+      exercises: [
+        {
+          id: 'ex-perf-1',
+          title: 'Janela de lista virtualizada',
+          description:
+            'Escreva calcularJanela(inicio, visiveis, overscan, total) retornando { de, ate } sem sair dos limites [0, total].',
+          initialCode: `function calcularJanela(inicio, visiveis, overscan, total) {
+  // Retorne { de, ate }
+}
+
+console.log(JSON.stringify(calcularJanela(10, 20, 5, 100)))`,
+          solution: `function calcularJanela(inicio, visiveis, overscan, total) {
+  const de = Math.max(0, inicio - overscan)
+  const ate = Math.min(total, inicio + visiveis + overscan)
+  return { de, ate }
+}
+
+console.log(JSON.stringify(calcularJanela(10, 20, 5, 100)))`,
+          hints: ['Use Math.max(0, ...) para de e Math.min(total, ...) para ate.'],
+          validation: {
+            type: 'output',
+            expected: '{"de":5,"ate":35}',
+          },
+        },
+        {
+          id: 'ex-perf-2',
+          title: 'Filtrar variáveis públicas VITE_',
+          description:
+            'Complete filtrarEnvPublico(env) retornando apenas as chaves que começam com "VITE_".',
+          initialCode: `function filtrarEnvPublico(env) {
+  // Retorne array de chaves que começam com 'VITE_'
+}
+
+console.log(filtrarEnvPublico({ VITE_API: 'x', DB_SECRET: 'y', VITE_MODE: 'prod' }).join(','))`,
+          solution: `function filtrarEnvPublico(env) {
+  return Object.keys(env).filter((k) => k.startsWith('VITE_'))
+}
+
+console.log(filtrarEnvPublico({ VITE_API: 'x', DB_SECRET: 'y', VITE_MODE: 'prod' }).join(','))`,
+          hints: ['Use Object.keys(env).filter((k) => k.startsWith("VITE_")).'],
+          validation: {
+            type: 'output',
+            expected: 'VITE_API,VITE_MODE',
+          },
+        },
+        {
+          id: 'ex-perf-3',
+          title: 'Identificar maior chunk do bundle',
+          description:
+            'Implemente maiorChunk(chunks) recebendo [{ nome, gzip }] e retornando o nome do chunk com maior valor gzip.',
+          initialCode: `function maiorChunk(chunks) {
+  // Retorne o nome do maior chunk por gzip
+}
+
+console.log(maiorChunk([{ nome: 'vue-vendor', gzip: 40.47 }, { nome: 'index', gzip: 41.53 }, { nome: 'highlight', gzip: 8.44 }]))`,
+          solution: `function maiorChunk(chunks) {
+  return chunks.reduce((maior, atual) => (atual.gzip > maior.gzip ? atual : maior)).nome
+}
+
+console.log(maiorChunk([{ nome: 'vue-vendor', gzip: 40.47 }, { nome: 'index', gzip: 41.53 }, { nome: 'highlight', gzip: 8.44 }]))`,
+          hints: ['Use reduce() comparando atual.gzip > maior.gzip e acesse .nome.'],
+          validation: {
+            type: 'output',
+            expected: 'index',
+          },
+        },
+      ],
+      project: {
+        id: 'checklist-performance-vue-na-pratica',
+        title: 'Checklist de Performance do Vue na Prática',
+        description:
+          'Auditoria prática aplicada ao próprio build de Vue na Prática (vue-na-pratica / vue.mouro.dev)',
+        objectives: [
+          'Confirmar code splitting por rota no router (Home, Module, Section, Quiz, Project, Practice, Achievements)',
+          'Conferir tamanhos reais: vue-vendor ~40.5 kB gzip, index ~41.5 kB gzip, highlight ~8.4 kB gzip',
+          'Validar ausência de segredos em variáveis VITE_* e build limpo com vue-tsc -b && vite build',
+          'Testar SPA fallback em rotas profundas no Worker vue-na-pratica (wrangler.jsonc)',
+        ],
+        starterCode: `// Checklist aplicado ao Vue na Prática
+export const checklist = [
+  { item: 'Rotas carregadas com dynamic import()', ok: true },
+  { item: 'SPA fallback single-page-application ativo no wrangler.jsonc', ok: true },
+  { item: 'Sem segredos em VITE_*', ok: true },
+  { item: 'Conteúdo das lições separado em chunks por módulo', ok: false },
+]`,
+        hints: [
+          'Rode npm run build para comparar o tamanho gzip antes e depois de qualquer otimização.',
+          'Observe se bibliotecas pesadas (ex.: highlight.js) estão carregando apenas as linguagens usadas.',
+        ],
+        solution: `// Resultado da auditoria em Vue na Prática:
+// 1. Type-check e build: vue-tsc -b && vite build passam sem erros.
+// 2. Vendor separado: vue-vendor (103.81 kB bruto / 40.47 kB gzip).
+// 3. highlight.js usa import core + apenas javascript, typescript e xml (20.92 kB bruto / 8.44 kB gzip).
+// 4. Rotas em lazy loading (1.76 kB a 18.73 kB bruto).
+// 5. SPA fallback configurado no Worker vue-na-pratica (not_found_handling: "single-page-application").
+// 6. Próxima melhoria possível: lazy-load do conteúdo de cada módulo fora do chunk index.`,
+      },
+    },
+    {
       id: 'projeto-final',
       title: 'Projeto Final Integrado',
       description: 'Combine tudo que aprendeu',
@@ -2098,6 +2256,32 @@ src/
         correctAnswer: 1,
         explanation:
           'O guard apenas melhora a experiência de navegação; qualquer cliente pode chamar a API diretamente.',
+      },
+      {
+        id: 'q21',
+        question: 'O que acontece com uma variável de ambiente com prefixo VITE_ no build?',
+        options: [
+          'Fica protegida apenas no servidor',
+          'É incluída no código JavaScript público enviado ao navegador',
+          'É ignorada em produção',
+          'É criptografada automaticamente pelo Vite',
+        ],
+        correctAnswer: 1,
+        explanation:
+          'Variáveis VITE_ são expostas em import.meta.env no cliente; nunca coloque chaves privadas nelas.',
+      },
+      {
+        id: 'q22',
+        question: 'Qual configuração evita erro 404 ao abrir /modulo/vue-basics diretamente em um Worker SPA na Cloudflare?',
+        options: [
+          'assets.not_found_handling: "single-page-application"',
+          'v-once na raiz do App.vue',
+          'defineOptions({ inheritAttrs: false })',
+          'VITE_SPA=true',
+        ],
+        correctAnswer: 0,
+        explanation:
+          'Com single-page-application, caminhos desconhecidos servem index.html e o Vue Router resolve a rota no cliente.',
       },
     ],
   },
